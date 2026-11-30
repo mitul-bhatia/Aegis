@@ -8,7 +8,7 @@ Stack: FastAPI, Next.js, Docker, Semgrep, Groq for the model calls. Live backend
 
 [Screenshot or short GIF of one scan to PR run goes here]
 
-Measured so far: codebase mapping under 50 ms. [Latency and injection-recall figures from the resume go here once the benchmark script and result file are linked.]
+Tests: six backend test modules cover auth, APIs, webhooks, adversarial inputs, sandbox isolation and the full pipeline end to end.
 
 I built this with teammates. My part: [Mitul to confirm].
 
