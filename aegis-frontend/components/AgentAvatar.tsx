@@ -17,8 +17,8 @@ const SIZES = { sm: 28, md: 40, lg: 56 };
 
 export function AgentAvatar({
   agent, size = "md", showRing = false, showLabel = false,
-}: { agent: AgentKey; size?: "sm" | "md" | "lg"; showRing?: boolean; showLabel?: boolean }) {
-  const cfg = AGENT_CONFIG[agent] ?? AGENT_CONFIG.finder;
+}: { agent: AgentKey | null; size?: "sm" | "md" | "lg"; showRing?: boolean; showLabel?: boolean }) {
+  const cfg = (agent && AGENT_CONFIG[agent]) || AGENT_CONFIG.finder;
   const Icon = cfg.icon;
   const px = SIZES[size];
   const iconPx = size === "sm" ? 13 : size === "lg" ? 24 : 17;
