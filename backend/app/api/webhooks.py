@@ -17,7 +17,9 @@ router = APIRouter(prefix="/github", tags=["webhooks"])
 def verify_github_signature(payload_body: bytes, signature_header: str) -> bool:
     """Verify GitHub webhook payload HMAC SHA-256 signature."""
     if not settings.GITHUB_WEBHOOK_SECRET:
-        return True
+        # Fail closed: without a configured secret nobody can prove a request came from GitHub.
+        logger.error("GITHUB_WEBHOOK_SECRET is not set. Rejecting webhook.")
+        return False
     if not signature_header:
         logger.warning("No X-Hub-Signature-256 header provided in webhook request. Rejecting.")
         return False
