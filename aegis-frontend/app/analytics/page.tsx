@@ -46,12 +46,13 @@ function StatCard({
 }
 
 // ── Custom tooltip ────────────────────────────────────────
-function ChartTooltip({ active, payload, label }: any) {
+type TooltipEntry = { name: string; value: number | string; color?: string };
+function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: TooltipEntry[]; label?: string }) {
   if (!active || !payload?.length) return null;
   return (
     <div className="rounded-lg border border-border/50 bg-card/95 px-3 py-2 text-xs shadow-xl backdrop-blur-sm">
       <p className="font-medium mb-1">{label}</p>
-      {payload.map((p: any) => (
+      {payload.map((p) => (
         <p key={p.name} style={{ color: p.color }}>
           {p.name}: {p.value}
         </p>
