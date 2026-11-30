@@ -1,3 +1,5 @@
+![Aegis](docs/banner.svg)
+
 # Aegis
 
 Security scanners tell you something is wrong and leave the fixing to you. Aegis tries to finish the job: it finds a vulnerability in a pull request, reproduces the exploit inside a locked-down container, writes a minimal patch with a regression test, checks the patch, and opens a PR with the result.
