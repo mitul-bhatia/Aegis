@@ -42,7 +42,7 @@ export function ThreatBanner() {
           alignItems: "center",
         }}
       >
-        ▸ LIVE THREATS
+        ▸ SAMPLE FEED
       </div>
 
       {/* Marquee track */}

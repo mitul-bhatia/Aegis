@@ -83,7 +83,7 @@ export default function LandingPage() {
           {/* Status badge */}
           <div style={{ display: "inline-flex", alignItems: "center", gap: 10, fontFamily: "var(--font-share-tech-mono)", fontSize: 11, color: "var(--green)", letterSpacing: "0.15em", textTransform: "uppercase", marginBottom: 28, padding: "7px 18px", border: "1px solid var(--green-dim)", background: "var(--green-dim)" }}>
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--green)", animation: "pulse 2s ease-in-out infinite" }} />
-            System Operational · 7 Agents Active · Real-Time Monitoring
+            System Operational · 4 Agents · Real-Time Monitoring
           </div>
 
           {/* H1 */}
@@ -99,7 +99,7 @@ export default function LandingPage() {
           </div>
 
           <p style={{ maxWidth: 560, margin: "0 auto 44px", fontSize: 17, color: "var(--muted)", fontWeight: 300, lineHeight: 1.65 }}>
-            A 7-agent AI pipeline that detects, exploits, patches, and validates security vulnerabilities — fully autonomously, with Docker isolation and real-time monitoring.
+            A four-agent AI pipeline that detects, exploits, patches, and validates security vulnerabilities — fully autonomously, with Docker isolation and real-time monitoring.
           </p>
 
           <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap" }}>
