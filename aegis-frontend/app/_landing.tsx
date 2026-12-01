@@ -51,17 +51,17 @@ const PIPELINE_NODES = [
 ];
 
 const STATS = [
-  { num: "7", suffix: "", label: "Specialized AI Agents", bg: "🤖" },
+  { num: "4", suffix: "", label: "Cooperating Agents", bg: "🤖" },
   { num: "3", suffix: "", label: "Max Patch Retry Attempts", bg: "#" },
   { num: "2-5", suffix: "m", label: "Average Pipeline Time", bg: "⏱" },
   { num: "6", suffix: "", label: "Docker Security Layers", bg: "🔒" },
 ];
 
 const HERO_METRICS = [
-  { num: "88", suffix: "%", label: "Research Implementation" },
-  { num: "2-5", suffix: "m", label: "Avg Remediation Time" },
-  { num: "200", suffix: "+", label: "Features Implemented" },
-  { num: "10", suffix: "x", label: "Faster Than GPT-4" },
+  { num: "4", suffix: "", label: "Cooperating Agents" },
+  { num: "6", suffix: "", label: "Backend Test Modules" },
+  { num: "3", suffix: "x", label: "Patch Retries Max" },
+  { num: "0", suffix: "", label: "Network In Sandbox" },
 ];
 
 const STACK = [
@@ -69,7 +69,7 @@ const STACK = [
     title: "Prompt Injection Defense", tag: "Critical", tagColor: "var(--agent-verifier)", tagBg: "var(--green-dim)",
     items: [
       { ok: true, bold: "Document blocks", rest: "— untrusted code diff isolated from instructions structurally" },
-      { ok: true, bold: "Append-only audit log", rest: "→ SOC 2 evidence trail" },
+      { ok: true, bold: "Append-only audit log", rest: "→ reviewable evidence trail" },
       { ok: true, bold: "Signed tool definitions", rest: "— prevents tool poisoning via repo" },
       { ok: true, bold: "Input sanitisation", rest: "— all LLM inputs scrubbed before prompt injection" },
     ],
