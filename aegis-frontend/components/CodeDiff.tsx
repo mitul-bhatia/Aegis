@@ -63,7 +63,7 @@ export default function CodeDiff({
   const customStyles = {
     variables: {
       dark: {
-        diffViewerBackground: '#000000',
+        diffViewerBackground: '#040D24',
         diffViewerColor: '#e5e5e5',
         addedBackground: '#0d3a1a',
         addedColor: '#86efac',
@@ -73,18 +73,18 @@ export default function CodeDiff({
         wordRemovedBackground: '#7f1d1d',
         addedGutterBackground: '#0f2e1a',
         removedGutterBackground: '#2e0f0f',
-        gutterBackground: '#000000',
-        gutterBackgroundDark: '#050505',
+        gutterBackground: '#040D24',
+        gutterBackgroundDark: '#071433',
         highlightBackground: '#1e293b',
         highlightGutterBackground: '#1e293b',
-        codeFoldGutterBackground: '#000000',
-        codeFoldBackground: '#000000',
-        emptyLineBackground: '#000000',
+        codeFoldGutterBackground: '#040D24',
+        codeFoldBackground: '#040D24',
+        emptyLineBackground: '#040D24',
         gutterColor: '#71717a',
         addedGutterColor: '#4ade80',
         removedGutterColor: '#f87171',
         codeFoldContentColor: '#71717a',
-        diffViewerTitleBackground: '#050505',
+        diffViewerTitleBackground: '#071433',
         diffViewerTitleColor: '#e5e5e5',
         diffViewerTitleBorderColor: '#27272a',
       },
@@ -205,7 +205,7 @@ export default function CodeDiff({
         .diff-viewer-container {
           max-height: 500px;
           overflow-y: auto;
-          background: #000000;
+          background: #040D24;
         }
         
         .diff-viewer-container::-webkit-scrollbar {
@@ -214,7 +214,7 @@ export default function CodeDiff({
         }
         
         .diff-viewer-container::-webkit-scrollbar-track {
-          background: #000000;
+          background: #040D24;
         }
         
         .diff-viewer-container::-webkit-scrollbar-thumb {

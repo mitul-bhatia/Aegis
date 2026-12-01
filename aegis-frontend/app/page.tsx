@@ -39,7 +39,7 @@ export default function LandingPage() {
         <div style={{ fontFamily: "var(--font-syne, sans-serif)", fontWeight: 800, fontSize: 20, letterSpacing: "0.08em" }}>
           AE<span style={{ color: "var(--green)" }}>G</span>IS
         </div>
-        <ul style={{ display: "flex", gap: 36, listStyle: "none", margin: 0, padding: 0 }}>
+        <ul className="aegis-nav-links" style={{ display: "flex", gap: 36, listStyle: "none", margin: 0, padding: 0 }}>
           {["Agents", "Pipeline", "Security", "Research"].map((item) => (
             <li key={item}>
               <a href={`#${item.toLowerCase()}`} style={{ fontFamily: "var(--font-share-tech-mono)", fontSize: 12, color: "var(--muted)", textDecoration: "none", letterSpacing: "0.12em", textTransform: "uppercase", transition: "color 0.2s" }}
@@ -66,7 +66,7 @@ export default function LandingPage() {
       </nav>
 
       {/* ── HERO ── */}
-      <div style={{ position: "relative", minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "80px 48px 60px", overflow: "hidden" }}>
+      <div className="aegis-hero" style={{ position: "relative", minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "80px 48px 60px", overflow: "hidden" }}>
         {/* Scanning grid */}
         <div className="aegis-grid-bg" style={{ position: "absolute", inset: 0, pointerEvents: "none" }} />
         {/* Vignette */}
@@ -75,7 +75,7 @@ export default function LandingPage() {
         <div style={{ position: "absolute", left: 0, right: 0, height: 2, background: "linear-gradient(90deg, transparent, var(--green), transparent)", animation: "scanDown 4s ease-in-out infinite", opacity: 0.6, pointerEvents: "none" }} />
         {/* Corner brackets */}
         {[["top:72px", "left:44px", "borderTop", "borderLeft"], ["top:72px", "right:44px", "borderTop", "borderRight"], ["bottom:32px", "left:44px", "borderBottom", "borderLeft"], ["bottom:32px", "right:44px", "borderBottom", "borderRight"]].map((corners, i) => (
-          <div key={i} style={{ position: "absolute", width: 28, height: 28, [corners[0].split(":")[0]]: corners[0].split(":")[1], [corners[1].split(":")[0]]: corners[1].split(":")[1], [corners[2]]: "2px solid var(--green)", [corners[3]]: "2px solid var(--green)" }} />
+          <div key={i} className="aegis-corner" style={{ position: "absolute", width: 28, height: 28, [corners[0].split(":")[0]]: corners[0].split(":")[1], [corners[1].split(":")[0]]: corners[1].split(":")[1], [corners[2]]: "2px solid var(--green)", [corners[3]]: "2px solid var(--green)" }} />
         ))}
 
         {/* Content */}
@@ -87,7 +87,7 @@ export default function LandingPage() {
           </div>
 
           {/* H1 */}
-          <h1 style={{ fontFamily: "var(--font-syne)", fontWeight: 800, fontSize: "clamp(44px, 7vw, 88px)", lineHeight: 1.0, letterSpacing: "-0.02em", marginBottom: 12 }}>
+          <h1 style={{ fontFamily: "var(--font-syne)", fontWeight: 800, fontSize: "clamp(34px, 7vw, 88px)", lineHeight: 1.0, letterSpacing: "-0.02em", marginBottom: 12 }}>
             Autonomous<br />
             <em style={{ fontStyle: "normal", color: "var(--green)", display: "block" }}>Vulnerability</em>
             Remediation
@@ -109,7 +109,7 @@ export default function LandingPage() {
               cursor: "pointer", letterSpacing: "0.1em", textTransform: "uppercase",
               fontWeight: 600, transition: "transform 0.15s, box-shadow 0.15s",
             }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-2px)"; (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 8px 24px rgba(0,232,122,0.3)"; }}
+              onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = "translateY(-2px)"; (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 8px 24px rgba(47,180,143,0.3)"; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = ""; (e.currentTarget as HTMLButtonElement).style.boxShadow = ""; }}>
               Connect GitHub →
             </button>
@@ -118,9 +118,9 @@ export default function LandingPage() {
 
 
           {/* Hero metrics bar */}
-          <div style={{ display: "flex", gap: 0, marginTop: 64, border: "1px solid var(--border)", background: "var(--surface)" }}>
+          <div className="aegis-hero-metrics" style={{ display: "flex", gap: 0, marginTop: 64, border: "1px solid var(--border)", background: "var(--surface)" }}>
             {HERO_METRICS.map((m, i) => (
-              <div key={m.label} style={{ padding: "24px 36px", textAlign: "center", borderRight: i < HERO_METRICS.length - 1 ? "1px solid var(--border)" : "none", flex: 1 }}>
+              <div key={m.label} className="aegis-metric" style={{ padding: "24px 36px", textAlign: "center", borderRight: i < HERO_METRICS.length - 1 ? "1px solid var(--border)" : "none", flex: 1 }}>
                 <span style={{ fontFamily: "var(--font-syne)", fontWeight: 700, fontSize: 34, color: "var(--foreground)", display: "block" }}>
                   <span style={{ color: "var(--green)" }}>{m.num}</span>{m.suffix}
                 </span>
@@ -231,7 +231,7 @@ export default function LandingPage() {
 
       {/* ── CTA ── */}
       <div id="research" style={{ padding: "80px 48px", textAlign: "center", position: "relative", overflow: "hidden", borderTop: "1px solid var(--border)" }}>
-        <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 60% 40% at 50% 100%, rgba(0,232,122,0.05), transparent 60%)", pointerEvents: "none" }} />
+        <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 60% 40% at 50% 100%, rgba(47,180,143,0.05), transparent 60%)", pointerEvents: "none" }} />
         <div className="aegis-section-tag" style={{ justifyContent: "center", marginBottom: 20, position: "relative" }}>// Based on DARPA AIxCC Research · 88% Implementation</div>
         <h2 style={{ fontFamily: "var(--font-syne)", fontWeight: 700, fontSize: "clamp(32px, 5vw, 54px)", marginBottom: 16, position: "relative" }}>Security at Machine Speed</h2>
         <p style={{ fontSize: 17, color: "var(--muted)", marginBottom: 36, position: "relative", fontWeight: 300 }}>

@@ -7,61 +7,61 @@
      LIGHT MODE (default :root)
      ═══════════════════════════════════════════════════ */
   :root {
-    --background:  #F8FAFC;
+    --background:  #F6F3EC;
     --surface:     #FFFFFF;
-    --card:        #F1F5F9;
-    --border:      #E2E8F0;
-    --foreground:  #0F172A;
-    --muted:       #64748B;
+    --card:        #ECE7DA;
+    --border:      #DDD6C4;
+    --foreground:  #0B1F4B;
+    --muted:       #5A6785;
 
-    --green:       #00C96A;
-    --green-dim:   rgba(0,201,106,0.10);
+    --green:       #0F7B5F;
+    --green-dim:   rgba(15,123,95,0.10);
     --red:         #E8192C;
     --red-dim:     rgba(232,25,44,0.10);
-    --blue:        #2B9FE8;
-    --blue-dim:    rgba(43,159,232,0.10);
-    --amber:       #D49700;
-    --amber-dim:   rgba(212,151,0,0.10);
-    --violet:      #7C3AED;
-    --violet-dim:  rgba(124,58,237,0.10);
+    --blue:        #2F5DA8;
+    --blue-dim:    rgba(47,93,168,0.10);
+    --amber:       #A8860F;
+    --amber-dim:   rgba(168,134,15,0.12);
+    --violet:      #A8860F;
+    --violet-dim:  rgba(168,134,15,0.12);
 
     /* Agent identity */
-    --agent-finder:    #7C3AED;
+    --agent-finder:    #A8860F;
     --agent-exploiter: #E8192C;
-    --agent-engineer:  #D49700;
-    --agent-verifier:  #00C96A;
+    --agent-engineer:  #A8860F;
+    --agent-verifier:  #0F7B5F;
 
     /* shadcn compatibility */
-    --primary:            #00C96A;
-    --primary-foreground: #0F172A;
-    --secondary:          #F1F5F9;
-    --secondary-foreground: #0F172A;
+    --primary:            #0F7B5F;
+    --primary-foreground: #0B1F4B;
+    --secondary:          #ECE7DA;
+    --secondary-foreground: #0B1F4B;
     --destructive:        #E8192C;
     --destructive-foreground: #FFFFFF;
-    --accent:             #F1F5F9;
-    --accent-foreground:  #0F172A;
+    --accent:             #ECE7DA;
+    --accent-foreground:  #0B1F4B;
     --popover:            #FFFFFF;
-    --popover-foreground: #0F172A;
-    --input:              #E2E8F0;
-    --ring:               #00C96A;
+    --popover-foreground: #0B1F4B;
+    --input:              #DDD6C4;
+    --ring:               #0F7B5F;
     --radius: 4px;
 
     /* Sidebar */
-    --sidebar:            #F8FAFC;
-    --sidebar-foreground: #0F172A;
-    --sidebar-primary:    #00C96A;
-    --sidebar-primary-foreground: #0F172A;
-    --sidebar-accent:     #F1F5F9;
-    --sidebar-accent-foreground: #0F172A;
-    --sidebar-border:     #E2E8F0;
-    --sidebar-ring:       #00C96A;
+    --sidebar:            #F6F3EC;
+    --sidebar-foreground: #0B1F4B;
+    --sidebar-primary:    #0F7B5F;
+    --sidebar-primary-foreground: #0B1F4B;
+    --sidebar-accent:     #ECE7DA;
+    --sidebar-accent-foreground: #0B1F4B;
+    --sidebar-border:     #DDD6C4;
+    --sidebar-ring:       #0F7B5F;
 
     /* Chart */
-    --chart-1: #00C96A;
-    --chart-2: #2B9FE8;
+    --chart-1: #0F7B5F;
+    --chart-2: #2F5DA8;
     --chart-3: #E8192C;
-    --chart-4: #D49700;
-    --chart-5: #7C3AED;
+    --chart-4: #A8860F;
+    --chart-5: #A8860F;
 
     /* Easing */
     --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -72,60 +72,60 @@
      DARK MODE — matches Design.md exactly
      ═══════════════════════════════════════════════════ */
   .dark {
-    --background:  #06080B;
-    --surface:     #0C1017;
-    --card:        #111820;
-    --border:      #1E2D3D;
-    --foreground:  #E8EFF7;
-    --muted:       #5A7A94;
+    --background:  #061230;
+    --surface:     #0B1F4B;
+    --card:        #10285C;
+    --border:      #1F3A73;
+    --foreground:  #F6F3EC;
+    --muted:       #8EA3C7;
 
-    --green:       #00E87A;
-    --green-dim:   rgba(0,232,122,0.12);
+    --green:       #2FB48F;
+    --green-dim:   rgba(47,180,143,0.14);
     --red:         #FF2B4A;
     --red-dim:     rgba(255,43,74,0.12);
-    --blue:        #4CB8FF;
-    --blue-dim:    rgba(76,184,255,0.12);
-    --amber:       #FFB800;
-    --amber-dim:   rgba(255,184,0,0.12);
-    --violet:      #B47FFF;
-    --violet-dim:  rgba(180,127,255,0.12);
+    --blue:        #7FA6E8;
+    --blue-dim:    rgba(127,166,232,0.14);
+    --amber:       #E8C95A;
+    --amber-dim:   rgba(232,201,90,0.14);
+    --violet:      #E8C95A;
+    --violet-dim:  rgba(232,201,90,0.14);
 
     /* Agent identity */
-    --agent-finder:    #B47FFF;
+    --agent-finder:    #E8C95A;
     --agent-exploiter: #FF2B4A;
-    --agent-engineer:  #FFB800;
-    --agent-verifier:  #00E87A;
+    --agent-engineer:  #E8C95A;
+    --agent-verifier:  #2FB48F;
 
     /* shadcn compatibility */
-    --primary:            #00E87A;
-    --primary-foreground: #06080B;
-    --secondary:          #111820;
-    --secondary-foreground: #E8EFF7;
+    --primary:            #2FB48F;
+    --primary-foreground: #061230;
+    --secondary:          #10285C;
+    --secondary-foreground: #F6F3EC;
     --destructive:        #FF2B4A;
-    --destructive-foreground: #E8EFF7;
-    --accent:             #1E2D3D;
-    --accent-foreground:  #E8EFF7;
-    --popover:            #111820;
-    --popover-foreground: #E8EFF7;
-    --input:              #1E2D3D;
-    --ring:               #00E87A;
+    --destructive-foreground: #F6F3EC;
+    --accent:             #1F3A73;
+    --accent-foreground:  #F6F3EC;
+    --popover:            #10285C;
+    --popover-foreground: #F6F3EC;
+    --input:              #1F3A73;
+    --ring:               #2FB48F;
 
     /* Sidebar */
-    --sidebar:            #0C1017;
-    --sidebar-foreground: #E8EFF7;
-    --sidebar-primary:    #00E87A;
-    --sidebar-primary-foreground: #06080B;
-    --sidebar-accent:     #1E2D3D;
-    --sidebar-accent-foreground: #E8EFF7;
-    --sidebar-border:     #1E2D3D;
-    --sidebar-ring:       #00E87A;
+    --sidebar:            #0B1F4B;
+    --sidebar-foreground: #F6F3EC;
+    --sidebar-primary:    #2FB48F;
+    --sidebar-primary-foreground: #061230;
+    --sidebar-accent:     #1F3A73;
+    --sidebar-accent-foreground: #F6F3EC;
+    --sidebar-border:     #1F3A73;
+    --sidebar-ring:       #2FB48F;
 
     /* Chart */
-    --chart-1: #00E87A;
-    --chart-2: #4CB8FF;
+    --chart-1: #2FB48F;
+    --chart-2: #7FA6E8;
     --chart-3: #FF2B4A;
-    --chart-4: #FFB800;
-    --chart-5: #B47FFF;
+    --chart-4: #E8C95A;
+    --chart-5: #E8C95A;
   }
 }
 
@@ -246,8 +246,8 @@
 
 /* Active scan card border glow */
 @keyframes status-glow {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(0,232,122,0.3), 0 0 20px rgba(0,232,122,0.08); }
-  50%       { box-shadow: 0 0 0 1px rgba(0,232,122,0.6), 0 0 30px rgba(0,232,122,0.15); }
+  0%, 100% { box-shadow: 0 0 0 1px rgba(47,180,143,0.3), 0 0 20px rgba(47,180,143,0.08); }
+  50%       { box-shadow: 0 0 0 1px rgba(47,180,143,0.6), 0 0 30px rgba(47,180,143,0.15); }
 }
 
 /* Card entrance */
@@ -295,25 +295,25 @@
   /* ── Hero scanning grid ── */
   .aegis-grid-bg {
     background-image:
-      linear-gradient(rgba(0,232,122,0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0,232,122,0.04) 1px, transparent 1px);
+      linear-gradient(rgba(47,180,143,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(47,180,143,0.04) 1px, transparent 1px);
     background-size: 60px 60px;
     animation: gridShift 20s linear infinite;
   }
   .dark .aegis-grid-bg {
     background-image:
-      linear-gradient(rgba(0,232,122,0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0,232,122,0.04) 1px, transparent 1px);
+      linear-gradient(rgba(47,180,143,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(47,180,143,0.04) 1px, transparent 1px);
   }
   :root:not(.dark) .aegis-grid-bg {
     background-image:
-      linear-gradient(rgba(0,201,106,0.06) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0,201,106,0.06) 1px, transparent 1px);
+      linear-gradient(rgba(15,123,95,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15,123,95,0.06) 1px, transparent 1px);
   }
 
   /* ── Frosted nav glass ── */
   .aegis-glass-nav {
-    background: rgba(6,8,11,0.85);
+    background: rgba(6,18,48,0.85);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
@@ -357,7 +357,7 @@
     background: linear-gradient(
       to bottom,
       transparent,
-      rgba(0,232,122,0.06),
+      rgba(47,180,143,0.06),
       transparent
     );
     animation: scanline-drift 6s linear infinite;
@@ -414,12 +414,12 @@
   /* ── Active scan glow ── */
   .aegis-active-scan {
     animation: status-glow 2.5s ease-in-out infinite;
-    border-color: rgba(0,232,122,0.4) !important;
+    border-color: rgba(47,180,143,0.4) !important;
   }
   :root:not(.dark) .aegis-active-scan {
     animation: none;
     border-color: var(--green) !important;
-    box-shadow: 0 0 0 1px rgba(0,201,106,0.3), 0 0 16px rgba(0,201,106,0.08);
+    box-shadow: 0 0 0 1px rgba(15,123,95,0.3), 0 0 16px rgba(15,123,95,0.08);
   }
 
   /* ── CTA button shimmer ── */
@@ -513,4 +513,18 @@
     background: currentColor;
     animation: status-ping 1.5s ease-out infinite;
   }
+}
+
+/* Small screens: the landing page used to overflow sideways. */
+@media (max-width: 820px) {
+  .aegis-nav-links { display: none !important; }
+  .aegis-corner { display: none !important; }
+  .aegis-hero { padding: 56px 20px 40px !important; }
+  .aegis-hero p { font-size: 15px !important; }
+  .aegis-hero-metrics { display: grid !important; grid-template-columns: 1fr 1fr; margin-top: 40px !important; }
+  .aegis-metric { padding: 18px 12px !important; border-right: none !important; border-bottom: 1px solid var(--border); }
+}
+@media (max-width: 820px) {
+  .aegis-hero [style*="inline-flex"] { flex-wrap: wrap; justify-content: center; font-size: 10px !important; text-align: center; padding: 8px 12px !important; }
+  html, body { overflow-x: hidden; }
 }
