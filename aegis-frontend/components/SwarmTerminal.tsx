@@ -21,11 +21,11 @@ const agentColors: Record<string, string> = {
   "agent-a": "#FF2B4A",
   "agent-b": "#4CB8FF",
   "agent-c": "#FFB800",
-  "agent-d": "#B47FFF",
+  "agent-d": "#E8C95A",
 };
 
 const statusColors: Record<string, { bg: string; color: string }> = {
-  "status-ok":   { bg: "rgba(0,232,122,0.12)",   color: "#00E87A" },
+  "status-ok":   { bg: "rgba(47,180,143,0.12)",   color: "#2FB48F" },
   "status-warn": { bg: "rgba(255,184,0,0.12)",    color: "#FFB800" },
   "status-crit": { bg: "rgba(255,43,74,0.15)",    color: "#FF2B4A" },
   "status-info": { bg: "rgba(76,184,255,0.12)",   color: "#4CB8FF" },
@@ -68,7 +68,7 @@ export function SwarmTerminal() {
         background: "rgba(17,24,32,0.8)",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#00E87A", display: "inline-block", animation: "pulse 2s infinite" }} />
+          <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#2FB48F", display: "inline-block", animation: "pulse 2s infinite" }} />
           <span style={{ fontFamily: "var(--font-share-tech-mono)", fontSize: "11px", color: "var(--muted)", letterSpacing: "0.15em", textTransform: "uppercase" }}>
             AGENT ACTIVITY FEED — LIVE
           </span>
@@ -119,7 +119,7 @@ export function SwarmTerminal() {
         })}
         {/* Blinking cursor */}
         <div style={{ padding: "10px 16px", fontFamily: "var(--font-share-tech-mono)", fontSize: "12px", color: "var(--muted)" }}>
-          <span style={{ animation: "cursor-blink 1s step-end infinite", display: "inline-block", background: "#00E87A", width: 8, height: 14, verticalAlign: "text-bottom" }} />
+          <span style={{ animation: "cursor-blink 1s step-end infinite", display: "inline-block", background: "#2FB48F", width: 8, height: 14, verticalAlign: "text-bottom" }} />
         </div>
       </div>
     </div>
