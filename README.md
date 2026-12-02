@@ -1,16 +1,22 @@
-# 🛡️ Aegis 2.0 — Autonomous Security Remediation Platform
+![Aegis](docs/banner.svg)
 
-![Aegis Banner](https://img.shields.io/badge/Aegis-Autonomous%20Security%20Agent-blue?style=for-the-badge&logo=shield)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.111-009688?style=flat-square&logo=fastapi)
-![Next.js 14](https://img.shields.io/badge/Next.js-14.2-black?style=flat-square&logo=next.js)
-![Docker](https://img.shields.io/badge/Docker-Zero--Trust%20Sandbox-2496ED?style=flat-square&logo=docker)
-![Semgrep](https://img.shields.io/badge/Semgrep-SAST%20Rules-00B0FF?style=flat-square)
+# Aegis
 
-Aegis is an autonomous AI-driven application security platform that monitors code changes, identifies real vulnerabilities using AST-aware static analysis, enables zero-trust container verification via **Docker Desktop**, and synthesizes verified patches directly as **GitHub Pull Requests**.
+Security scanners tell you something is wrong and leave the fixing to you. Aegis tries to finish the job: it finds a vulnerability in a pull request, reproduces the exploit inside a locked-down container, writes a minimal patch with a regression test, checks the patch, and opens a PR with the result.
+
+Four agents handle it in order: Finder (triages Semgrep and OWASP signals), Engineer (writes the patch and test), Reviewer (checks syntax and that nothing new opens up), PR Creator (branches, commits, opens the pull request). Exploit verification runs with no network, all capabilities dropped, a non-root user and read-only mounts.
+
+Stack: FastAPI, Next.js, Docker, Semgrep, Groq for the model calls. Live backend: https://aegis-wpeu.onrender.com/health
+
+[Screenshot or short GIF of one scan to PR run goes here]
+
+Tests: six backend test modules cover auth, APIs, webhooks, adversarial inputs, sandbox isolation and the full pipeline end to end.
+
+I built this with teammates. My part: [Mitul to confirm].
 
 ---
 
-## ⚡ Key Highlights & Architecture
+## How it works
 
 1. **AST-Aware Structural Codebase RAG:** Lightweight, sub-50ms architectural mapping of repository trees, API route decorators, and class structures.
 2. **Autonomous Multi-Agent Loop:**
@@ -24,7 +30,7 @@ Aegis is an autonomous AI-driven application security platform that monitors cod
 
 ---
 
-## 🚀 Quick Start (Local Development)
+## Quick start (Local Development)
 
 ### 1. Run with Docker Compose (Recommended)
 ```bash
@@ -36,7 +42,7 @@ docker compose up -d
 ### 2. Run Manually
 ```bash
 # Start Backend
-cd /Users/mitulbhatia/Desktop/Aegis
+cd <repo root>
 .venv/bin/uvicorn backend.app.main:app --reload --port 8000
 
 # Start Frontend (in a separate terminal)
@@ -46,7 +52,7 @@ npm run dev
 
 ---
 
-## 🛠️ Local Sandbox CLI (DevOps Runner)
+## Local sandbox CLI (DevOps Runner)
 
 Developers can reproduce and verify exploits locally inside an isolated Docker Desktop container:
 
@@ -57,7 +63,7 @@ python backend/runner/aegis_cli.py verify 1 --api-url http://localhost:8000
 
 ---
 
-## 🧪 Automated Testing
+## Tests Testing
 
 Run the full end-to-end multi-agent pipeline test suite:
 ```bash
@@ -71,7 +77,7 @@ Run the full end-to-end multi-agent pipeline test suite:
 
 ---
 
-## 🚢 Production Deployment
+## Deployment Deployment
 
 See **[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)** for the v1 deploy runbook and **[`docs/DEPLOYMENT_NEEDS_FROM_USER.md`](docs/DEPLOYMENT_NEEDS_FROM_USER.md)** for the credential checklist.
 
