@@ -1,0 +1,47 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Pull sandbox image
+        # The two sandbox-isolation tests run containers from this image.
+        run: docker pull python:3.10-slim
+
+      - name: Run the test suite
+        env:
+          DATABASE_URL: sqlite:///./aegis_test.db
+          GITHUB_WEBHOOK_SECRET: dummy_secret_for_testing
+          SESSION_SECRET: aegis-super-secret-session-key-32chars-min
+        run: |
+          # The blackbox tests call the API over HTTP, so it has to be up first.
+          uvicorn backend.app.main:app --port 8000 > uvicorn.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8000/health > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -s http://localhost:8000/health
+          python -m pytest backend/tests -v
+
+      - name: Show API log on failure
+        if: failure()
+        run: cat uvicorn.log
+
+      - name: Benchmark the structural indexer
+        run: python bench/index_bench.py --repo .
