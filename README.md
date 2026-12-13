@@ -12,7 +12,7 @@ Aegis is an autonomous AI-driven application security platform that monitors cod
 
 ## ⚡ Key Highlights & Architecture
 
-1. **AST-Aware Structural Codebase RAG:** Lightweight, sub-50ms architectural mapping of repository trees, API route decorators, and class structures.
+1. **AST-Aware Structural Codebase RAG:** Architectural mapping of repository trees, API route decorators, and class structures, built with `ast` and `os.walk`, with no embedding model and no vector store. Measured with `python bench/index_bench.py`: 36 ms on this repo (3,745 Python lines), 144 ms on Flask (18,392 lines), 1.07 s on FastAPI (137,027 lines).
 2. **Autonomous Multi-Agent Loop:**
    - 🔍 **Finder Agent:** Triage SAST signals (Semgrep / OWASP) with Groq LLM reasoning.
    - 🛠️ **Engineer Agent:** Synthesize surgical, minimal code patches with companion regression tests.
@@ -35,8 +35,7 @@ docker compose up -d
 
 ### 2. Run Manually
 ```bash
-# Start Backend
-cd /Users/mitulbhatia/Desktop/Aegis
+# Start Backend (from the repo root)
 .venv/bin/uvicorn backend.app.main:app --reload --port 8000
 
 # Start Frontend (in a separate terminal)
@@ -59,14 +58,27 @@ python backend/runner/aegis_cli.py verify 1 --api-url http://localhost:8000
 
 ## 🧪 Automated Testing
 
-Run the full end-to-end multi-agent pipeline test suite:
+15 tests across 6 modules: `test_auth.py`, `test_e2e_pipeline.py`, and four blackbox modules (API integration, webhook ingestion, adversarial input, sandbox isolation).
+
+The blackbox tests talk to the API over HTTP, so start the backend first. `GITHUB_WEBHOOK_SECRET` must match the secret the tests sign with (`dummy_secret_for_testing` by default).
+
+```bash
+# Terminal 1: API on :8000
+DATABASE_URL="sqlite:///./aegis_test.db" \
+GITHUB_WEBHOOK_SECRET="dummy_secret_for_testing" \
+.venv/bin/uvicorn backend.app.main:app --port 8000
+
+# Terminal 2: the suite
+.venv/bin/python -m pytest backend/tests -v
+```
+
+The two sandbox-isolation tests need a running Docker daemon, since they exercise `backend/runner/aegis_cli.py`. Without Docker they skip; with it, all 15 run. The shell scripts below are the older end-to-end drivers and still work against a live backend:
 ```bash
 ./test-pipeline.sh
 ./pipeline-test-api.sh
 ./pipeline-test-webhooks.sh
 ./pipeline-test-adversarial.sh
 ./pipeline-test-sandbox.sh
-.venv/bin/python -m pytest backend/tests/test_auth.py
 ```
 
 ---

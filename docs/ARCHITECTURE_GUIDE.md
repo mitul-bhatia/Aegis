@@ -18,7 +18,7 @@ Welcome to the **Aegis 2.0 In-Depth Architectural Guide**. This document breaks 
 
 ## 1. The Core Philosophy
 
-Traditional static application security testing (SAST) tools generate hundreds of raw warnings. Most engineering teams ignore them because 80%+ are false positives, and the tools stop at alerting rather than fixing.
+Traditional static application security testing (SAST) tools generate hundreds of raw warnings. Most engineering teams ignore them, because the volume is high, a large share of the alerts are false positives, and the tools stop at alerting rather than fixing.
 
 **Aegis solves this by answering three fundamental questions for every line of code:**
 1. **Is the vulnerability real?** (Verified via AST structural context + LLM reasoning).
@@ -95,7 +95,8 @@ Instead of loading heavy, memory-intensive embedding models (which cause Out-Of-
    - Class declarations & inheritance.
    - Route decorators (e.g. `@app.get("/users")`, `@router.post("/auth")`).
    - Module imports and database connections.
-3. **Speed & Efficiency:** Indexes a 50,000-line repository in **< 50ms**, producing a rich ~15KB context block that fits comfortably inside Groq LLM context windows.
+3. **Speed & Efficiency:** No embedding model, no vector store, no GPU: the index is `ast` plus `os.walk`, so it costs tens of milliseconds on a mid-size repository. Measured with `python bench/index_bench.py`: 36 ms on the Aegis repo (3,745 Python lines), 144 ms on Flask (18,392), 1.07 s on FastAPI (137,027). Run it against any repository to reproduce the figure.
+4. **What reaches the LLM:** `backend/app/rag/context_builder.py` sends the tree capped at 3,000 characters plus up to 15 detected routes, which fits comfortably inside Groq LLM context windows.
 
 ---
 

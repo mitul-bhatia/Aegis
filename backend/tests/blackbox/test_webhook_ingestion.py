@@ -6,7 +6,9 @@ import httpx
 import pytest
 
 BASE_URL = os.getenv("AEGIS_API_URL", "http://localhost:8000")
-WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "dummy_secret_for_testing")
+# The app reads GITHUB_WEBHOOK_SECRET, so the test signs with the same value when it
+# is set, and falls back to the shared dummy secret for a local run.
+WEBHOOK_SECRET = os.getenv("GITHUB_WEBHOOK_SECRET") or os.getenv("WEBHOOK_SECRET", "dummy_secret_for_testing")
 
 def generate_signature(payload: bytes, secret: str) -> str:
     """Generate GitHub X-Hub-Signature-256 for a payload."""
