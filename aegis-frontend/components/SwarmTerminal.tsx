@@ -2,18 +2,13 @@
 
 import React, { useState, useEffect, useRef } from "react";
 
+// This is an illustrative walkthrough only. No backend request is performed.
 const LOGS = [
-  { agent: "SUPERVISOR", agClass: "agent-s", text: "Swarm initialized. 4 agents online. Cost budget: $10.00 per commit.", status: "READY", statusClass: "status-ok" },
-  { agent: "FINDER",     agClass: "agent-d", text: "Analyzing commit a3f7c91 · diff +142 / -37 lines · api/routes.py", status: "SCANNING", statusClass: "status-info" },
-  { agent: "FINDER",     agClass: "agent-d", text: "Semgrep + RAG pass complete. Potential SQLi in db.py:42 · Severity: HIGH", status: "FOUND", statusClass: "status-warn" },
-  { agent: "EXPLOITER",  agClass: "agent-a", text: "Spinning up isolated Docker sandbox · no network · 256MB cap", status: "SANDBOX", statusClass: "status-info" },
-  { agent: "EXPLOITER",  agClass: "agent-a", text: "SQLi confirmed · CWE-89 · CRITICAL · executing payload...", status: "CONFIRMED", statusClass: "status-crit" },
-  { agent: "EXPLOITER",  agClass: "agent-a", text: "EXPLOIT_SUCCESS: Database dump confirmed · admin@example.com", status: "EXPLOITED", statusClass: "status-crit" },
-  { agent: "ENGINEER",   agClass: "agent-b", text: "Applying parameterized query patch · surface: 18 lines", status: "PATCHING", statusClass: "status-info" },
-  { agent: "ENGINEER",   agClass: "agent-b", text: "Patch complete. Generating unit tests for CWE-89 coverage.", status: "DONE", statusClass: "status-ok" },
-  { agent: "VERIFIER",   agClass: "agent-c", text: "Re-running exploit against patched code... EXPLOIT_FAILED ✓", status: "PASS 1/3", statusClass: "status-ok" },
-  { agent: "VERIFIER",   agClass: "agent-c", text: "Running test suite... 47/47 passed ✓", status: "PASS 3/3", statusClass: "status-ok" },
-  { agent: "SUPERVISOR", agClass: "agent-s", text: "Verdict: APPROVED · PR #47 opened · Total cost: $4.21", status: "PATCHED", statusClass: "status-ok" },
+  { agent: "FINDER", agClass: "agent-d", text: "Sample finding indexed and queued for developer review.", status: "FOUND", statusClass: "status-warn" },
+  { agent: "APPROVAL", agClass: "agent-s", text: "Illustrative developer approval received.", status: "READY", statusClass: "status-ok" },
+  { agent: "ENGINEER", agClass: "agent-b", text: "Sample patch prepared for review.", status: "PATCHING", statusClass: "status-info" },
+  { agent: "REVIEWER", agClass: "agent-c", text: "Illustrative review completed.", status: "REVIEWED", statusClass: "status-ok" },
+  { agent: "PR CREATOR", agClass: "agent-b", text: "Sample pull-request handoff; no actual repository was changed.", status: "SAMPLE", statusClass: "status-info" },
 ];
 
 const agentColors: Record<string, string> = {
@@ -31,10 +26,6 @@ const statusColors: Record<string, { bg: string; color: string }> = {
   "status-info": { bg: "rgba(76,184,255,0.12)",   color: "#4CB8FF" },
 };
 
-function getTime() {
-  return new Date().toLocaleTimeString("en-GB", { hour12: false });
-}
-
 export function SwarmTerminal() {
   const [lines, setLines] = useState<typeof LOGS>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -42,13 +33,9 @@ export function SwarmTerminal() {
   useEffect(() => {
     let index = 0;
     const interval = setInterval(() => {
-      if (index < LOGS.length) {
-        setLines(LOGS.slice(0, index + 1));
-        index++;
-      } else {
-        setTimeout(() => { setLines([]); index = 0; }, 3000);
-      }
-    }, 900);
+      setLines(LOGS.slice(0, index + 1));
+      index = (index + 1) % (LOGS.length + 1);
+    }, 1100);
     return () => clearInterval(interval);
   }, []);
 
@@ -70,12 +57,12 @@ export function SwarmTerminal() {
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#2FB48F", display: "inline-block", animation: "pulse 2s infinite" }} />
           <span style={{ fontFamily: "var(--font-share-tech-mono)", fontSize: "11px", color: "var(--muted)", letterSpacing: "0.15em", textTransform: "uppercase" }}>
-            AGENT ACTIVITY FEED — LIVE
+            ILLUSTRATIVE AGENT ACTIVITY — NOT LIVE
           </span>
         </div>
         <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
           <span style={{ fontFamily: "var(--font-share-tech-mono)", fontSize: "10px", color: "var(--muted)" }}>
-            {typeof window !== "undefined" ? getTime() : "--:--:--"}
+            SAMPLE REPLAY
           </span>
         </div>
       </div>
@@ -95,7 +82,7 @@ export function SwarmTerminal() {
               animation: "fadeInUp 0.3s ease both",
             }}>
               <span style={{ color: "var(--muted)", whiteSpace: "nowrap", minWidth: 60 }}>
-                {getTime()}
+                {String(i + 1).padStart(2, "0")}
               </span>
               <span style={{
                 minWidth: 90, fontSize: "10px", letterSpacing: "0.1em",

@@ -45,3 +45,28 @@ jobs:
 
       - name: Benchmark the structural indexer
         run: python bench/index_bench.py --repo .
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aegis-frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: aegis-frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Typecheck frontend
+        run: npm exec tsc -- --noEmit
+
+      - name: Build frontend
+        run: npm run build

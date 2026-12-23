@@ -3,11 +3,10 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Shield } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { SwarmTerminal } from "@/components/SwarmTerminal";
 import { api } from "@/lib/api";
-import { AGENTS, PIPELINE_NODES, STATS, HERO_METRICS, STACK, Mono, PipelineDemo } from "./_landing";
+import { AGENTS, STATS, HERO_METRICS, STACK, Mono, PipelineDemo } from "./_landing";
 
 const GITHUB_CLIENT_ID = process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID ?? "";
 
@@ -83,7 +82,7 @@ export default function LandingPage() {
           {/* Status badge */}
           <div style={{ display: "inline-flex", alignItems: "center", gap: 10, fontFamily: "var(--font-share-tech-mono)", fontSize: 11, color: "var(--green)", letterSpacing: "0.15em", textTransform: "uppercase", marginBottom: 28, padding: "7px 18px", border: "1px solid var(--green-dim)", background: "var(--green-dim)" }}>
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--green)", animation: "pulse 2s ease-in-out infinite" }} />
-            System Operational · 4 Agents · Real-Time Monitoring
+            Project Showcase · Four Agents · Sample Replay
           </div>
 
           {/* H1 */}
@@ -99,7 +98,7 @@ export default function LandingPage() {
           </div>
 
           <p style={{ maxWidth: 560, margin: "0 auto 44px", fontSize: 17, color: "var(--muted)", fontWeight: 300, lineHeight: 1.65 }}>
-            A four-agent AI pipeline that detects, exploits, patches, and validates security vulnerabilities — fully autonomously, with Docker isolation and real-time monitoring.
+            A four-agent security remediation prototype that triages static-analysis findings, proposes patches, reviews changes and opens pull requests for human review. Local Docker isolation supports verification.
           </p>
 
           <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap" }}>
@@ -113,6 +112,7 @@ export default function LandingPage() {
               onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.transform = ""; (e.currentTarget as HTMLButtonElement).style.boxShadow = ""; }}>
               Connect GitHub →
             </button>
+            <a href="#research" style={{ fontFamily: "var(--font-share-tech-mono)", fontSize: 12, padding: "14px 32px", border: "1px solid var(--border)", color: "var(--foreground)", textDecoration: "none", letterSpacing: "0.1em", textTransform: "uppercase" }}>View public project evidence</a>
 
           </div>
 
@@ -142,10 +142,10 @@ export default function LandingPage() {
       <section id="agents" style={{ padding: "80px 48px", maxWidth: 1280, margin: "0 auto" }}>
         <div className="aegis-section-tag" style={{ marginBottom: 14 }}>Agent Architecture</div>
         <h2 style={{ fontFamily: "var(--font-syne)", fontWeight: 700, fontSize: "clamp(28px, 4vw, 44px)", lineHeight: 1.1, marginBottom: 12 }}>
-          Seven-Agent Pipeline
+          Four-Agent Pipeline
         </h2>
         <p style={{ fontSize: 16, color: "var(--muted)", maxWidth: 500, marginBottom: 48, fontWeight: 300 }}>
-          Triage → Finder → Exploiter → Engineer → Safety Validator → Approval Gate → PR Creator — running 24/7 with Docker isolation.
+          Finder → Developer review → Engineer → Reviewer → PR Creator. The two-phase workflow keeps approval and pull-request review explicit.
         </p>
 
         {/* Agent grid — 1px gap creates Design.md border effect */}
@@ -182,7 +182,7 @@ export default function LandingPage() {
         <div className="aegis-section-tag" style={{ marginBottom: 14 }}>Data Flow</div>
         <h2 style={{ fontFamily: "var(--font-syne)", fontWeight: 700, fontSize: "clamp(28px, 4vw, 44px)", lineHeight: 1.1, marginBottom: 12 }}>The Autonomous Pipeline</h2>
         <p style={{ fontSize: 16, color: "var(--muted)", maxWidth: 500, marginBottom: 40, fontWeight: 300 }}>
-          A sequential + event-driven architecture. Every step is auditable and cost-bounded.
+          An illustrative replay of the two-phase workflow. The sequence below is sample data, not telemetry or a real pull request.
         </p>
         <PipelineDemo />
       </section>
@@ -207,7 +207,7 @@ export default function LandingPage() {
         <div className="aegis-section-tag" style={{ marginBottom: 14 }}>Defense in Depth</div>
         <h2 style={{ fontFamily: "var(--font-syne)", fontWeight: 700, fontSize: "clamp(28px, 4vw, 44px)", lineHeight: 1.1, marginBottom: 12 }}>Security Architecture</h2>
         <p style={{ fontSize: 16, color: "var(--muted)", maxWidth: 500, marginBottom: 48, fontWeight: 300 }}>
-          A system that executes AI-generated exploit code must be hardened against every attack vector — especially itself.
+          The repository documents the implemented isolation and validation boundaries. Production hardening remains a separate deployment concern.
         </p>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, background: "var(--border)", border: "1px solid var(--border)" }}>
           {STACK.map((cell) => (
@@ -232,23 +232,28 @@ export default function LandingPage() {
       {/* ── CTA ── */}
       <div id="research" style={{ padding: "80px 48px", textAlign: "center", position: "relative", overflow: "hidden", borderTop: "1px solid var(--border)" }}>
         <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse 60% 40% at 50% 100%, rgba(47,180,143,0.05), transparent 60%)", pointerEvents: "none" }} />
-        <div className="aegis-section-tag" style={{ justifyContent: "center", marginBottom: 20, position: "relative" }}>// Based on DARPA AIxCC Research · 88% Implementation</div>
-        <h2 style={{ fontFamily: "var(--font-syne)", fontWeight: 700, fontSize: "clamp(32px, 5vw, 54px)", marginBottom: 16, position: "relative" }}>Security at Machine Speed</h2>
+        <div className="aegis-section-tag" style={{ justifyContent: "center", marginBottom: 20, position: "relative" }}>// Inspired by AIxCC research · Project evidence</div>
+        <h2 style={{ fontFamily: "var(--font-syne)", fontWeight: 700, fontSize: "clamp(32px, 5vw, 54px)", marginBottom: 16, position: "relative" }}>Inspect the implementation</h2>
         <p style={{ fontSize: 17, color: "var(--muted)", marginBottom: 36, position: "relative", fontWeight: 300 }}>
-          From commit webhook to merged patch, fully autonomous — averaging 2-5 minutes with Docker-isolated exploit validation.
+          Explore the public source, architecture and recorded structural-indexing benchmark without connecting a GitHub account. Agent output still requires developer review.
         </p>
         <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap", position: "relative" }}>
           <button onClick={handleGitHubLogin} className="aegis-btn-shimmer" style={{
             fontFamily: "var(--font-share-tech-mono)", fontSize: 12, padding: "14px 32px",
             background: "var(--green)", color: "var(--background)", border: "none",
             cursor: "pointer", letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 600,
-          }}>Deploy the Swarm →</button>
+          }}>Connect GitHub →</button>
 
-          <button style={{
+          <a href="https://github.com/mitul-bhatia/Aegis/blob/main/docs/ARCHITECTURE.md" style={{
             fontFamily: "var(--font-share-tech-mono)", fontSize: 12, padding: "14px 32px",
             background: "transparent", color: "var(--foreground)", border: "1px solid var(--border)",
-            cursor: "pointer", letterSpacing: "0.1em", textTransform: "uppercase",
-          }}>Read Full Architecture</button>
+            textDecoration: "none", letterSpacing: "0.1em", textTransform: "uppercase",
+          }}>Read Architecture</a>
+          <a href="https://github.com/mitul-bhatia/Aegis/actions/workflows/tests.yml" style={{
+            fontFamily: "var(--font-share-tech-mono)", fontSize: 12, padding: "14px 32px",
+            background: "transparent", color: "var(--foreground)", border: "1px solid var(--border)",
+            textDecoration: "none", letterSpacing: "0.1em", textTransform: "uppercase",
+          }}>Test Runs</a>
         </div>
       </div>
 
@@ -259,8 +264,8 @@ export default function LandingPage() {
         </div>
         <Mono style={{ fontSize: 11, color: "var(--muted)" }}>v2.0 · April 2026 · Autonomous Security Remediation</Mono>
         <div style={{ display: "flex", gap: 24 }}>
-          {["Architecture Docs", "GitHub", "Security Policy"].map((l) => (
-            <a key={l} href="#" style={{ fontFamily: "var(--font-share-tech-mono)", fontSize: 11, color: "var(--muted)", textDecoration: "none", transition: "color 0.2s" }}
+          {[["Architecture Docs","https://github.com/mitul-bhatia/Aegis/blob/main/docs/ARCHITECTURE.md"], ["GitHub","https://github.com/mitul-bhatia/Aegis"], ["Deployment Guide","https://github.com/mitul-bhatia/Aegis/blob/main/docs/DEPLOYMENT.md"]].map(([l, href]) => (
+            <a key={l} href={href} style={{ fontFamily: "var(--font-share-tech-mono)", fontSize: 11, color: "var(--muted)", textDecoration: "none", transition: "color 0.2s" }}
               onMouseEnter={(e) => (e.currentTarget.style.color = "var(--green)")}
               onMouseLeave={(e) => (e.currentTarget.style.color = "var(--muted)")}>
               {l}

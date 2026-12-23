@@ -26,11 +26,11 @@ const dmSans = DM_Sans({
 export const metadata: Metadata = {
   title: "Aegis — Autonomous Security Remediation",
   description:
-    "Four AI agents — Finder, Exploiter, Engineer, Verifier — detect, prove, patch, and verify every vulnerability in your GitHub repositories. Automatically.",
+    "A four-agent security remediation prototype with structural code indexing, developer approval, patch review and pull-request handoff.",
   keywords: ["security", "AI", "vulnerability", "remediation", "GitHub", "autonomous"],
   openGraph: {
     title: "Aegis — Autonomous Security Remediation",
-    description: "Four AI agents that detect, prove, patch, and verify every vulnerability. Automatically.",
+    description: "A public project showcase for a four-agent security remediation prototype.",
     type: "website",
   },
 };

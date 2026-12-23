@@ -1,104 +1,55 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { Shield, GitBranch, Search, Crosshair, Wrench, ShieldCheck, GitPullRequest, CheckCircle2, ArrowRight } from "lucide-react";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { SwarmTerminal } from "@/components/SwarmTerminal";
-import { api } from "@/lib/api";
-
-const GITHUB_CLIENT_ID = process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID || "";
-
-// ── Data ────────────────────────────────────────────────────
+// Public showcase data reflects the implemented prototype, not live telemetry.
 const AGENTS = [
-  {
-    id: "1", color: "var(--agent-finder)", label: "The Finder",
-    role: "Vulnerability Discovery",
-    icon: "🔍",
-    desc: "Analyzes commit diffs using Semgrep + RAG + AST parsing. Identifies SQL injection, XSS, command injection, and 40+ vulnerability patterns — ranked by CVSS severity.",
-    model: "llama-3.3-70b-versatile (GROQ)",
-  },
-  {
-    id: "2", color: "var(--red)", label: "The Exploiter",
-    role: "Proof-of-Concept Generation",
-    icon: "💥",
-    desc: "Generates real exploit scripts and runs them in an isolated Docker sandbox (no network, 256MB RAM, 30s timeout). Only confirmed exploits proceed to patching.",
-    model: "llama-3.3-70b-versatile (GROQ)",
-  },
-  {
-    id: "3", color: "var(--blue)", label: "The Engineer",
-    role: "Secure Patch Generation",
-    icon: "🔧",
-    desc: "Creates secure patches using CWE-specific fix patterns. Generates test suites, respects code style, and retries up to 3× with LLM feedback on failures.",
-    model: "devstral-small-2505 (Mistral)",
-  },
-  {
-    id: "4", color: "var(--agent-verifier)", label: "The Verifier",
-    role: "Patch Validation",
-    icon: "✅",
-    desc: "Runs test suites in Docker sandbox, re-executes exploits on patched code, and scans for regressions. Final quality gate before PR creation.",
-    model: "Reviewer LLM + Docker Sandbox",
-  },
-];
-
-const PIPELINE_NODES = [
-  { label: "Trigger", name: "GitHub Webhook", color: "var(--muted)" },
-  { label: "Supervisor", name: "LangGraph", color: "var(--blue)" },
-  { label: "Agent A", name: "Exploit Gen", color: "var(--red)" },
-  { label: "Agent B", name: "Patch Engineer", color: "var(--blue)" },
-  { label: "Agent C", name: "Sandbox Review", color: "var(--amber)" },
-  { label: "Output", name: "Auto-Merge PR", color: "var(--agent-verifier)" },
+  { id: "1", color: "var(--agent-finder)", label: "The Finder", role: "Finding Triage", icon: "🔍", desc: "Combines structural code indexing and static-analysis findings to prepare issues for developer review.", model: "Semgrep + structural context" },
+  { id: "2", color: "var(--blue)", label: "The Engineer", role: "Patch Generation", icon: "🛠", desc: "Proposes a focused change after a developer approves the finding.", model: "LLM-assisted generation" },
+  { id: "3", color: "var(--agent-verifier)", label: "The Reviewer", role: "Patch Review", icon: "✅", desc: "Reviews the proposed patch and checks syntax before it proceeds to pull-request creation.", model: "Review + AST validation" },
+  { id: "4", color: "var(--green)", label: "PR Creator", role: "Pull-Request Handoff", icon: "↪", desc: "Opens a GitHub pull request for a human reviewer; it does not claim an automatic merge.", model: "GitHub integration" },
 ];
 
 const STATS = [
-  { num: "4", suffix: "", label: "Cooperating Agents", bg: "🤖" },
-  { num: "3", suffix: "", label: "Max Patch Retry Attempts", bg: "#" },
-  { num: "2-5", suffix: "m", label: "Average Pipeline Time", bg: "⏱" },
-  { num: "6", suffix: "", label: "Docker Security Layers", bg: "🔒" },
+  { num: "4", suffix: "", label: "Implemented Agent Roles", bg: "🤖" },
+  { num: "15", suffix: "", label: "Documented Backend Tests", bg: "#" },
+  { num: "1.07", suffix: "s", label: "Recorded FastAPI Structural Index Benchmark", bg: "⏱" },
+  { num: "6", suffix: "", label: "Backend Test Modules", bg: "🔒" },
 ];
 
 const HERO_METRICS = [
-  { num: "4", suffix: "", label: "Cooperating Agents" },
+  { num: "4", suffix: "", label: "Implemented Agent Roles" },
   { num: "6", suffix: "", label: "Backend Test Modules" },
-  { num: "3", suffix: "x", label: "Patch Retries Max" },
-  { num: "0", suffix: "", label: "Network In Sandbox" },
+  { num: "15", suffix: "", label: "Documented Backend Tests" },
+  { num: "0", suffix: "", label: "Local Sandbox Network" },
 ];
 
 const STACK = [
   {
-    title: "Prompt Injection Defense", tag: "Critical", tagColor: "var(--agent-verifier)", tagBg: "var(--green-dim)",
+    title: "Structural Context", tag: "Implemented", tagColor: "var(--agent-verifier)", tagBg: "var(--green-dim)",
     items: [
-      { ok: true, bold: "Document blocks", rest: "— untrusted code diff isolated from instructions structurally" },
-      { ok: true, bold: "Append-only audit log", rest: "→ reviewable evidence trail" },
-      { ok: true, bold: "Signed tool definitions", rest: "— prevents tool poisoning via repo" },
-      { ok: true, bold: "Input sanitisation", rest: "— all LLM inputs scrubbed before prompt injection" },
+      { ok: true, bold: "AST indexing", rest: "— maps Python classes and functions for finding context" },
+      { ok: true, bold: "Static analysis", rest: "— findings inform the developer review step" },
     ],
   },
   {
-    title: "Sandbox Isolation", tag: "High Risk", tagColor: "var(--red)", tagBg: "var(--red-dim)",
+    title: "Local Verification", tag: "Local CLI", tagColor: "var(--blue)", tagBg: "var(--blue-dim)",
     items: [
-      { ok: true, bold: "Docker container", rest: "(dev) — 30s timeout, 256MB cap, no network" },
-      { ok: true, bold: "cap_drop ALL", rest: "+ pids_limit 50 + non-root user" },
-      { ok: true, bold: "Exploit-only: stdlib + requests", rest: "— pre-validated before sandbox" },
-      { ok: false, bold: "Firecracker microVMs", rest: "(prod) — hardware-level isolation (WIP)" },
+      { ok: true, bold: "Docker boundary", rest: "— local verification with network disabled" },
+      { ok: true, bold: "Restricted container", rest: "— non-root execution and capability restrictions" },
     ],
   },
   {
-    title: "Patch Validation", tag: "Multi-Layer", tagColor: "var(--blue)", tagBg: "var(--blue-dim)",
+    title: "Patch Review", tag: "Implemented", tagColor: "var(--blue)", tagBg: "var(--blue-dim)",
     items: [
-      { ok: true, bold: "Semgrep security-audit", rest: "on every patch diff before merge" },
-      { ok: true, bold: "OSV scanner", rest: "on all new dependencies introduced by patch" },
-      { ok: true, bold: "50-line surface area cap", rest: "— larger patches require human approval" },
-      { ok: false, bold: "Semantic equivalence", rest: "— differential fuzzing on 10K inputs (WIP)" },
+      { ok: true, bold: "Developer approval", rest: "— the second phase starts after approval" },
+      { ok: true, bold: "Pull request", rest: "— proposed changes remain subject to normal review" },
     ],
   },
   {
-    title: "MCP Hardening", tag: "Protocol-Level", tagColor: "var(--amber)", tagBg: "var(--amber-dim)",
+    title: "Deployment Boundaries", tag: "Scope", tagColor: "var(--amber)", tagBg: "var(--amber-dim)",
     items: [
-      { ok: true, bold: "Mutual TLS + DPoP tokens", rest: "(300s TTL) — all gateway traffic" },
-      { ok: true, bold: "Per-agent RBAC", rest: "— Engineer cannot merge; only writes PR drafts" },
-      { ok: true, bold: "OpenTelemetry traces", rest: "on 100% of tool calls — anomaly alerting" },
-      { ok: true, bold: "HashiCorp Vault", rest: "dynamic secrets — 24-hour TTL API key rotation" },
+      { ok: false, bold: "Production hardening", rest: "— deployment configuration and operational validation are separate from the local prototype" },
+      { ok: false, bold: "Metrics", rest: "— the public replay does not represent measured production traffic" },
     ],
   },
 ];
@@ -129,17 +80,17 @@ function PipelineDemo() {
   }, []);
 
   const stages = [
-    { label: "Finder", color: "var(--agent-finder)", output: "Found SQL Injection in db.py:42 · HIGH" },
-    { label: "Exploiter", color: "var(--red)", output: "EXPLOIT_SUCCESS · Database dump confirmed · CRITICAL" },
-    { label: "Engineer", color: "var(--blue)", output: "Parameterized query applied · 3 lines changed" },
-    { label: "Verifier", color: "var(--agent-verifier)", output: "Exploit FAILED on patch ✓ · 47/47 tests passed" },
-    { label: "PR #47", color: "var(--green)", output: "Pull request opened · Ready for review" },
+    { label: "Finder", color: "var(--agent-finder)", output: "Sample finding prepared for developer review" },
+    { label: "Approval", color: "var(--amber)", output: "Illustrative developer approval received" },
+    { label: "Engineer", color: "var(--blue)", output: "Sample patch prepared" },
+    { label: "Reviewer", color: "var(--agent-verifier)", output: "Illustrative patch review completed" },
+    { label: "PR Creator", color: "var(--green)", output: "Sample pull-request handoff · no repository changes" },
   ];
 
   return (
     <div style={{ border: "1px solid var(--border)", background: "var(--surface)", padding: "24px 20px" }}>
       <Mono style={{ fontSize: 10, color: "var(--muted)", letterSpacing: "0.15em", textTransform: "uppercase", display: "block", textAlign: "center", marginBottom: 20 }}>
-        Live Demo — Auto-playing
+        Illustrative workflow — auto-playing sample data
       </Mono>
       <div style={{ display: "flex", alignItems: "center", gap: 0 }}>
         {stages.map((s, i) => {
@@ -181,4 +132,4 @@ function PipelineDemo() {
   );
 }
 
-export { AGENTS, PIPELINE_NODES, STATS, HERO_METRICS, STACK, Mono, PipelineDemo };
+export { AGENTS, STATS, HERO_METRICS, STACK, Mono, PipelineDemo };

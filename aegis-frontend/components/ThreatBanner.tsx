@@ -1,16 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-
 const THREATS = [
-  { id: "CVE-2026-0381", msg: "CRITICAL · pyyaml RCE · EPSS 0.91" },
-  { id: "AGENT-A", msg: "SQLi confirmed · repo: api-gateway · exploit in 4.2s" },
-  { id: "CVE-2026-1142", msg: "HIGH · pillow heap overflow · EPSS 0.73" },
-  { id: "AGENT-F", msg: "Path traversal detected · /uploads endpoint · auto-queued" },
-  { id: "PATCH MERGED", msg: "CWE-89 remediated in 7m 22s · 0 test regressions" },
-  { id: "CVE-2026-2049", msg: "CRITICAL · requests SSRF · EPSS 0.88" },
-  { id: "AGENT-B", msg: "Parameterized query patch applied · 3 lines changed" },
-  { id: "CVE-2026-0512", msg: "HIGH · flask debug RCE · EPSS 0.79" },
+  { id: "FINDER", msg: "Example finding prepared for review" },
+  { id: "APPROVAL", msg: "Illustrative developer approval" },
+  { id: "ENGINEER", msg: "Sample patch prepared" },
+  { id: "REVIEWER", msg: "Illustrative patch review" },
+  { id: "PR CREATOR", msg: "Example pull-request handoff" },
 ];
 
 // Duplicate for seamless loop
@@ -42,7 +37,7 @@ export function ThreatBanner() {
           alignItems: "center",
         }}
       >
-        ▸ SAMPLE FEED
+        ▸ SAMPLE DATA — NOT LIVE
       </div>
 
       {/* Marquee track */}
