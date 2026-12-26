@@ -21,6 +21,10 @@ IGNORE_DIRS = {
     ".vscode",
 }
 
+# Budgets so a monorepo cannot make indexing unbounded. Both are env-overridable.
+MAX_INDEXED_FILES = int(os.getenv("AEGIS_MAX_INDEXED_FILES", "5000"))
+MAX_INDEXED_FILE_BYTES = int(os.getenv("AEGIS_MAX_INDEXED_FILE_BYTES", "524288"))
+
 IGNORE_EXTENSIONS = {
     ".pyc",
     ".png",
@@ -140,29 +144,56 @@ def index_repository_structure(root_dir: str) -> Dict[str, Any]:
     file_map = {}
     languages = {}
     all_routes = []
+    indexed_files = 0
+    skipped_large = 0
+    truncated = False
 
     for root, dirs, files in os.walk(root_dir):
         dirs[:] = [d for d in dirs if d not in IGNORE_DIRS]
-        
+
         for file in files:
             ext = os.path.splitext(file)[1].lower()
             if ext in IGNORE_EXTENSIONS or file.startswith("."):
                 continue
 
+            if indexed_files >= MAX_INDEXED_FILES:
+                truncated = True
+                break
+
+            indexed_files += 1
             languages[ext] = languages.get(ext, 0) + 1
             rel_path = os.path.relpath(os.path.join(root, file), root_dir)
             full_path = os.path.join(root, file)
 
             if ext == ".py":
+                try:
+                    if os.path.getsize(full_path) > MAX_INDEXED_FILE_BYTES:
+                        skipped_large += 1
+                        continue
+                except OSError:
+                    continue
                 symbols = extract_python_ast_symbols(full_path)
                 if symbols:
                     file_map[rel_path] = symbols
                     if symbols.get("routes"):
                         all_routes.extend([f"{rel_path}: {r}" for r in symbols["routes"]])
 
+        if truncated:
+            break
+
+    if truncated:
+        logger.warning(
+            "Repository indexing stopped at %s files (AEGIS_MAX_INDEXED_FILES). "
+            "The architectural map is partial; scanning still covers every file.",
+            MAX_INDEXED_FILES,
+        )
+
     return {
         "tree": tree_ascii,
         "languages": languages,
         "routes": all_routes,
         "file_symbols": file_map,
+        "indexed_files": indexed_files,
+        "skipped_large_files": skipped_large,
+        "truncated": truncated,
     }

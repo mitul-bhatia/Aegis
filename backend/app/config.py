@@ -39,7 +39,9 @@ class Settings(BaseSettings):
     SESSION_SECRET: str = Field(default="aegis-super-secret-session-key-32chars-min", env="SESSION_SECRET")
     
     # Scanner
-    SEMGREP_TIMEOUT: int = Field(default=60, env="SEMGREP_TIMEOUT")
+    # Five rule packs over a large repository need more than a minute. This is the
+    # wall clock for the whole semgrep process, not per rule (that is --timeout 20).
+    SEMGREP_TIMEOUT: int = Field(default=300, env="SEMGREP_TIMEOUT")
     
     # Cloud Deployment Check
     RENDER: Optional[str] = Field(default=None, env="RENDER")

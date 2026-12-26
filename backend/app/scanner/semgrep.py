@@ -97,7 +97,23 @@ def run_semgrep_scan(repo_dir: str) -> List[Dict[str, Any]]:
     cmd: List[str] = ["semgrep", "scan"]
     for config in SEMGREP_CONFIGS:
         cmd.extend(["--config", config])
-    cmd.extend(["--json", "--quiet", "--metrics=off", "--disable-version-check", repo_dir])
+    cmd.extend(
+        [
+            "--json",
+            "--quiet",
+            "--metrics=off",
+            "--disable-version-check",
+            # Bound the work per file and per rule so one huge or minified file
+            # cannot stall a scan of a large repository.
+            "--max-target-bytes",
+            "1000000",
+            "--timeout",
+            "20",
+            "--jobs",
+            "2",
+            repo_dir,
+        ]
+    )
 
     try:
         res = subprocess.run(

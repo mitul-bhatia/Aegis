@@ -58,6 +58,14 @@ def _broadcast(scan: Scan):
         logger.debug(f"Broadcast failed: {e}")
 
 
+# Large repositories take longer than a fixed 45 seconds to clone. This is
+# overridable per deployment instead of hard-coded.
+CLONE_TIMEOUT_SECONDS = int(os.getenv("AEGIS_CLONE_TIMEOUT_SECONDS", "300"))
+
+# One file cannot be fed to a model in full past this size.
+MAX_FILE_CHARS_FOR_PATCH = int(os.getenv("AEGIS_MAX_FILE_CHARS", "200000"))
+
+
 def clone_repo_ephemeral(repo_full_name: str, installation_id: Optional[int], target_dir: str) -> bool:
     """Clone target GitHub repository using installation token or public git."""
     env = os.environ.copy()
@@ -72,17 +80,26 @@ def clone_repo_ephemeral(repo_full_name: str, installation_id: Optional[int], ta
             logger.warning(f"Could not get installation token for clone: {e}")
 
     try:
-        subprocess.run(
-            ["git", "clone", "--depth", "1", clone_url, target_dir],
+        completed = subprocess.run(
+            ["git", "clone", "--depth", "1", "--single-branch", "--no-tags", clone_url, target_dir],
             env=env,
             capture_output=True,
-            timeout=45,
+            timeout=CLONE_TIMEOUT_SECONDS,
             check=False,
         )
-        return os.path.exists(target_dir) and len(os.listdir(target_dir)) > 0
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(
+            f"Cloning {repo_full_name} did not finish within {CLONE_TIMEOUT_SECONDS}s. "
+            "Raise AEGIS_CLONE_TIMEOUT_SECONDS for repositories this large."
+        )
     except Exception as e:
-        logger.warning(f"Git clone failed for {repo_full_name}: {e}")
-        return False
+        raise RuntimeError(f"Git clone failed for {repo_full_name}: {e}")
+
+    if not (os.path.isdir(target_dir) and os.listdir(target_dir)):
+        stderr = (completed.stderr or b"").decode("utf-8", "replace")[:400]
+        raise RuntimeError(f"Git clone of {repo_full_name} produced no files. {stderr}")
+
+    return True
 
 
 async def execute_scan_background(scan_id: int):
@@ -109,8 +126,11 @@ async def execute_scan_background(scan_id: int):
         _broadcast(scan)
 
         # 2. Ephemeral Clone
-        cloned = clone_repo_ephemeral(repo.full_name, repo.installation_id, temp_dir)
-        scan_path = temp_dir if cloned else "."
+        # A failed clone used to fall back to ".", which silently scanned whatever
+        # checkout the server itself was running from and reported findings
+        # against the wrong repository. Clone failure now fails the scan.
+        clone_repo_ephemeral(repo.full_name, repo.installation_id, temp_dir)
+        scan_path = temp_dir
 
         # 3. Structural RAG Indexing
         scan.agent_message = "Indexing codebase AST and running Semgrep vulnerability rules..."
@@ -141,7 +161,13 @@ async def execute_scan_background(scan_id: int):
         full_vuln_path = os.path.join(scan_path, primary_finding.file)
         if os.path.exists(full_vuln_path):
             with open(full_vuln_path, "r", encoding="utf-8", errors="replace") as f:
-                scan.original_code = f.read()
+                file_text = f.read(MAX_FILE_CHARS_FOR_PATCH)
+            if len(file_text) >= MAX_FILE_CHARS_FOR_PATCH:
+                logger.warning(
+                    "Scan #%s: %s is larger than %s characters; only the first %s were read.",
+                    scan_id, primary_finding.file, MAX_FILE_CHARS_FOR_PATCH, MAX_FILE_CHARS_FOR_PATCH,
+                )
+            scan.original_code = file_text
         else:
             scan.original_code = primary_finding.relevant_code
 
