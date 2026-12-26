@@ -12,7 +12,7 @@ Aegis is an autonomous AI-driven application security platform that monitors cod
 
 ## ⚡ Key Highlights & Architecture
 
-1. **AST-Aware Structural Codebase RAG:** Architectural mapping of repository trees, API route decorators, and class structures, built with `ast` and `os.walk`, with no embedding model and no vector store. Measured with `python bench/index_bench.py`: 36 ms on this repo (3,745 Python lines), 144 ms on Flask (18,392 lines), 1.07 s on FastAPI (137,027 lines).
+1. **AST-Aware Structural Codebase RAG:** Architectural mapping of repository trees, API route decorators, and class structures, built with `ast` and `os.walk`, with no embedding model and no vector store. Reproduce with `python bench/index_bench.py --repo <path>`. Measured 26 Dec 2026: **52 ms** on this repo (39 Python files, 4,425 Python lines) and **754 ms** on FastAPI (1,246 Python files, 137,878 Python lines, 3,306 files total). Indexing is bounded (`AEGIS_MAX_INDEXED_FILES`, default 5,000 files; `AEGIS_MAX_INDEXED_FILE_BYTES`, default 512 KB per file), and the scan itself is not capped by those budgets.
 2. **Autonomous Multi-Agent Loop:**
    - 🔍 **Finder Agent:** Triage SAST signals (Semgrep / OWASP) with Groq LLM reasoning.
    - 🛠️ **Engineer Agent:** Synthesize surgical, minimal code patches with companion regression tests.
@@ -58,7 +58,7 @@ python backend/runner/aegis_cli.py verify 1 --api-url http://localhost:8000
 
 ## 🧪 Automated Testing
 
-15 tests across 6 modules: `test_auth.py`, `test_e2e_pipeline.py`, and four blackbox modules (API integration, webhook ingestion, adversarial input, sandbox isolation).
+27 tests across 8 modules: `test_auth.py`, `test_e2e_pipeline.py`, `test_scanner.py` (static analysis behaviour), `test_scale.py` (indexing budgets, clone failure handling), and four blackbox modules (API integration, webhook ingestion, adversarial input, sandbox isolation). The two sandbox-isolation tests need a Docker daemon and skip without one.
 
 The blackbox tests talk to the API over HTTP, so start the backend first. `GITHUB_WEBHOOK_SECRET` must match the secret the tests sign with (`dummy_secret_for_testing` by default).
 

@@ -69,6 +69,12 @@ def build_agent_context(
         "```",
     ]
 
+    if repo_structure.get("truncated"):
+        context_parts.append(
+            f"_(Structure map capped at {repo_structure.get('indexed_files', 0)} files; "
+            "this is a large repository, so the map above is partial.)_"
+        )
+
     if routes:
         context_parts.extend([
             "### Detected API Endpoints / Routes",

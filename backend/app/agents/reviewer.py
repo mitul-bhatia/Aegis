@@ -65,8 +65,12 @@ Respond in JSON format:
             "feedback": data.get("feedback", "Review completed by LLM."),
         }
     except Exception as e:
+        # Fail closed. The reviewer used to answer is_safe=True when its own model
+        # call failed, which combined with a real gate means an unreviewed patch
+        # would be merged into a customer's repository on the strength of an
+        # error message.
         logger.error(f"Reviewer LLM Agent failed: {e}")
         return {
-            "is_safe": True,
-            "feedback": f"LLM Review failed ({e}). Proceeding with AST syntax validation only.",
+            "is_safe": False,
+            "feedback": f"Reviewer Agent could not complete its review ({e}). Patch not approved.",
         }

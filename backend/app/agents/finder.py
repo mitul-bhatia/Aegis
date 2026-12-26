@@ -12,6 +12,21 @@ from backend.app.schemas.dtos import FindingInfo
 
 logger = logging.getLogger("aegis.agents.finder")
 
+SEVERITY_RANK = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
+
+# The model is shown the worst findings, not the first ten the filesystem walk
+# happened to return. On a large repository that difference decides whether the
+# CRITICAL is triaged or missed.
+MAX_FINDINGS_FOR_TRIAGE = 10
+
+
+def _severity_rank(value: str) -> int:
+    return SEVERITY_RANK.get(str(value or "").upper(), 4)
+
+
+def _sorted_by_severity(findings: List[FindingInfo]) -> List[FindingInfo]:
+    return sorted(findings, key=lambda finding: _severity_rank(finding.severity))
+
 
 FINDER_SYSTEM_PROMPT = """You are the Aegis Lead Security Finder Agent.
 Your job is to analyze potential security vulnerabilities discovered in a target codebase and cross-reference them with the full repository architecture.
@@ -44,6 +59,7 @@ def run_finder_agent(repo_dir: str, diff_text: Optional[str] = None) -> List[Fin
     """
     # 1. Run static analysis (semgrep rule packs + built-in patterns)
     raw_sast_findings = run_static_scan(repo_dir)
+    raw_sast_findings.sort(key=lambda finding: _severity_rank(finding.get("severity", "")))
     logger.info(f"Initial SAST findings: {len(raw_sast_findings)}")
 
     if not raw_sast_findings and not diff_text:
@@ -57,9 +73,9 @@ def run_finder_agent(repo_dir: str, diff_text: Optional[str] = None) -> List[Fin
         prompt_content = f"""
 {rag_context}
 
-## Raw Static Analysis Findings ({len(raw_sast_findings)} discovered):
+## Raw Static Analysis Findings ({len(raw_sast_findings)} discovered, worst {min(len(raw_sast_findings), MAX_FINDINGS_FOR_TRIAGE)} shown):
 ```json
-{json.dumps(raw_sast_findings[:10], indent=2)}
+{json.dumps(raw_sast_findings[:MAX_FINDINGS_FOR_TRIAGE], indent=2)}
 ```
 
 ## Pull Request / Commit Diff (if applicable):
@@ -95,7 +111,7 @@ Perform triage and output the verified list of high-confidence vulnerability fin
             )
         if validated_findings:
             logger.info(f"Finder Agent verified {len(validated_findings)} high-confidence findings.")
-            return validated_findings
+            return _sorted_by_severity(validated_findings)
             
     except Exception as e:
         logger.warning(f"Finder LLM call failed ({e}). Falling back to normalized SAST findings.")
@@ -114,4 +130,4 @@ Perform triage and output the verified list of high-confidence vulnerability fin
                 confidence="HIGH",
             )
         )
-    return results
+    return _sorted_by_severity(results)
