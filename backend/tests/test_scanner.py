@@ -3,6 +3,7 @@ import os
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
+from backend.app.scanner.config import scan_next_config
 from backend.app.scanner.semgrep import (
     _dedupe,
     run_fallback_pattern_scanner,
@@ -117,3 +118,113 @@ def test_test_support_files_are_skipped(tmp_path):
         "process.env.JWT_ACCESS_SECRET = 'dummy_secret_1234567890';\n"
     )
     assert run_fallback_pattern_scanner(str(tmp_path)) == []
+
+
+def test_test_directories_are_not_scanned(tmp_path):
+    """A fixture under tests/ is not attack surface, even when it calls eval."""
+    tests_dir = tmp_path / "tests"
+    tests_dir.mkdir()
+    (tests_dir / "harness.ts").write_text("const out = eval(snippet);\n")
+    assert run_fallback_pattern_scanner(str(tmp_path)) == []
+
+
+def test_the_word_eval_inside_a_typescript_template_literal_is_not_a_finding(tmp_path):
+    """`notebook eval (${mode})` in a test title is a string, not code execution."""
+    sample = '''describe(`notebook eval (${mode})`, { timeout: 600_000 }, () => {
+  run(mode);
+});
+'''
+    (tmp_path / "titles.ts").write_text(sample)
+    assert run_fallback_pattern_scanner(str(tmp_path)) == []
+
+
+def test_real_typescript_eval_is_still_reported(tmp_path):
+    sample = "export function run(input: string) {\n  return eval(input);\n}\n"
+    (tmp_path / "real_eval.ts").write_text(sample)
+    findings = run_fallback_pattern_scanner(str(tmp_path))
+    assert len(findings) == 1
+    assert findings[0]["vuln_type"] == "Dynamic Code Execution"
+    assert findings[0]["line_start"] == 2
+
+
+def test_hardcoded_secret_inside_a_string_is_still_reported(tmp_path):
+    """String suppression must not hide the value of a secret assignment."""
+    sample = "export const config = {\n  password: 'supersecret123456',\n};\n"
+    (tmp_path / "config.ts").write_text(sample)
+    findings = run_fallback_pattern_scanner(str(tmp_path))
+    assert [f["vuln_type"] for f in findings] == ["Hardcoded Secret / API Key"]
+
+
+def test_next_app_without_security_headers_is_reported(tmp_path):
+    (tmp_path / "package.json").write_text('{"dependencies": {"next": "16.5.3"}}')
+    (tmp_path / "next.config.ts").write_text(
+        "import type { NextConfig } from 'next';\n"
+        "const nextConfig: NextConfig = { devIndicators: false };\n"
+        "export default nextConfig;\n"
+    )
+    findings = scan_next_config(str(tmp_path))
+    types = {f["vuln_type"] for f in findings}
+    assert "Missing Security Headers" in types
+    assert "Framework Version Disclosure" in types
+    header_finding = next(f for f in findings if f["vuln_type"] == "Missing Security Headers")
+    assert header_finding["file"] == "next.config.ts"
+    assert header_finding["severity"] == "MEDIUM"
+    assert "Content-Security-Policy" in header_finding["description"]
+
+
+def test_next_app_with_headers_and_no_version_banner_is_clean(tmp_path):
+    (tmp_path / "package.json").write_text('{"dependencies": {"next": "16.5.3"}}')
+    (tmp_path / "next.config.ts").write_text(
+        "const securityHeaders = [\n"
+        "  { key: 'Content-Security-Policy', value: \"frame-ancestors 'none'\" },\n"
+        "  { key: 'X-Content-Type-Options', value: 'nosniff' },\n"
+        "  { key: 'X-Frame-Options', value: 'DENY' },\n"
+        "  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },\n"
+        "  { key: 'Permissions-Policy', value: 'camera=()' },\n"
+        "  { key: 'Strict-Transport-Security', value: 'max-age=63072000' },\n"
+        "];\n"
+        "const nextConfig = { poweredByHeader: false, async headers() { return []; } };\n"
+        "export default nextConfig;\n"
+    )
+    assert scan_next_config(str(tmp_path)) == []
+
+
+def test_a_stub_csp_is_reported(tmp_path):
+    (tmp_path / "package.json").write_text('{"dependencies": {"next": "16.5.3"}}')
+    (tmp_path / "next.config.js").write_text(
+        "module.exports = {\n"
+        "  poweredByHeader: false,\n"
+        "  headers: [{ source: '/:path*', headers: [\n"
+        "    { key: 'Content-Security-Policy', value: 'upgrade-insecure-requests' },\n"
+        "    { key: 'X-Content-Type-Options', value: 'nosniff' },\n"
+        "    { key: 'X-Frame-Options', value: 'DENY' },\n"
+        "    { key: 'Referrer-Policy', value: 'no-referrer' },\n"
+        "    { key: 'Permissions-Policy', value: 'camera=()' },\n"
+        "    { key: 'Strict-Transport-Security', value: 'max-age=1' },\n"
+        "  ] }],\n"
+        "};\n"
+    )
+    findings = scan_next_config(str(tmp_path))
+    assert [f["vuln_type"] for f in findings] == ["Empty Content-Security-Policy"]
+
+
+def test_a_project_that_is_not_next_gets_no_config_findings(tmp_path):
+    (tmp_path / "package.json").write_text('{"dependencies": {"react": "19.2.8"}}')
+    assert scan_next_config(str(tmp_path)) == []
+
+
+def test_missing_hsts_is_a_low_finding_but_not_when_vercel_sets_it(tmp_path):
+    (tmp_path / "package.json").write_text('{"dependencies": {"next": "16.5.3"}}')
+    (tmp_path / "next.config.ts").write_text(
+        "const nextConfig = { poweredByHeader: false, headers: [{ source: '/:path*', headers: [\n"
+        "  { key: 'Content-Security-Policy', value: \"frame-ancestors 'none'\" },\n"
+        "  { key: 'X-Content-Type-Options', value: 'nosniff' },\n"
+        "  { key: 'X-Frame-Options', value: 'DENY' },\n"
+        "  { key: 'Referrer-Policy', value: 'no-referrer' },\n"
+        "  { key: 'Permissions-Policy', value: 'camera=()' },\n"
+        "] }] };\n"
+        "export default nextConfig;\n"
+    )
+    assert [f["vuln_type"] for f in scan_next_config(str(tmp_path))] == ["No HSTS Header"]
+    (tmp_path / "vercel.json").write_text('{"crons": []}')
+    assert scan_next_config(str(tmp_path)) == []

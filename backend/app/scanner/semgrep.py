@@ -9,6 +9,7 @@ from io import StringIO
 from typing import Dict, List, Any, Optional, Tuple
 
 from backend.app.config import settings
+from backend.app.scanner.config import run_config_scan
 
 logger = logging.getLogger("aegis.scanner.semgrep")
 
@@ -41,6 +42,15 @@ SKIP_DIRS = {
     ".turbo",
     ".cache",
     "vendor",
+    # Test trees are not attack surface. A fixture that calls eval, or a test title
+    # that happens to contain the word, is not a vulnerability in the product.
+    "tests",
+    "test",
+    "__tests__",
+    "__mocks__",
+    "spec",
+    "e2e",
+    "fixtures",
 }
 
 # Test files are not attack surface: a hardcoded "password" fixture in a test is
@@ -260,44 +270,61 @@ def _inside_span(spans: List[Tuple[int, int]], column: int) -> bool:
     return any(start <= column < end for start, end in spans)
 
 
-def _js_comment_position(line: str, in_block_comment: bool) -> Tuple[Optional[int], bool]:
+def _js_non_code_spans(
+    line: str, in_block_comment: bool, in_template: bool
+) -> Tuple[List[Tuple[int, int]], bool, bool]:
     """
-    Return the column where a JavaScript/TypeScript comment starts on this line
-    (None when the line is code), plus the block-comment state carried to the
-    next line. Quote-aware so `"http://x"` is not mistaken for a comment.
+    Return the character spans on this line that are not executable code: string
+    literals, template literals and comments. Also returns the block-comment and
+    template state carried to the next line.
+
+    This is what stops the word "eval" inside a test title, or `eval(` quoted in a
+    template string, from being reported as code execution. Only the match's start
+    position is tested against these spans, so a rule that keys on real code such as
+    `password: 'value'` still fires, because that match starts at the identifier.
     """
+    spans: List[Tuple[int, int]] = []
     index = 0
     length = len(line)
-    quote: Optional[str] = None
+    quote: Optional[str] = "`" if in_template else None
+    start = 0
 
     while index < length:
+        char = line[index]
+
         if in_block_comment:
             end = line.find("*/", index)
             if end == -1:
-                return 0, True
+                spans.append((0, length))
+                return spans, True, False
+            spans.append((index, end + 2))
             index = end + 2
             in_block_comment = False
             continue
 
-        char = line[index]
         if quote:
             if char == "\\":
                 index += 2
                 continue
             if char == quote:
+                spans.append((start, index + 1))
                 quote = None
+                index += 1
+                continue
             index += 1
             continue
 
         if char in "'\"`":
             quote = char
+            start = index
             index += 1
             continue
 
         if char == "/" and index + 1 < length:
             next_char = line[index + 1]
             if next_char == "/":
-                return index, False
+                spans.append((index, length))
+                return spans, False, False
             if next_char == "*":
                 in_block_comment = True
                 index += 2
@@ -305,7 +332,16 @@ def _js_comment_position(line: str, in_block_comment: bool) -> Tuple[Optional[in
 
         index += 1
 
-    return None, in_block_comment
+    if quote == "`":
+        # An unterminated backtick continues onto the next line.
+        spans.append((start, length))
+        return spans, False, True
+    if quote:
+        # A single- or double-quoted string cannot span lines; treat the rest of the
+        # line as string content rather than guessing.
+        spans.append((start, length))
+
+    return spans, in_block_comment, False
 
 
 FALLBACK_PATTERNS: List[Dict[str, Any]] = [
@@ -466,11 +502,14 @@ def run_fallback_pattern_scanner(repo_dir: str) -> List[Dict[str, Any]]:
 
             ignored_spans = _python_ignored_spans("".join(lines)) if extension == ".py" else {}
             in_block_comment = False
+            in_template = False
 
             for line_number, line in enumerate(lines, 1):
-                comment_column: Optional[int] = None
+                line_spans: List[Tuple[int, int]] = []
                 if extension != ".py":
-                    comment_column, in_block_comment = _js_comment_position(line, in_block_comment)
+                    line_spans, in_block_comment, in_template = _js_non_code_spans(
+                        line, in_block_comment, in_template
+                    )
 
                 for pattern in FALLBACK_PATTERNS:
                     extensions = pattern.get("extensions")
@@ -486,7 +525,7 @@ def run_fallback_pattern_scanner(repo_dir: str) -> List[Dict[str, Any]]:
                     ):
                         continue
 
-                    if comment_column is not None and match.start() >= comment_column:
+                    if extension != ".py" and _inside_span(line_spans, match.start()):
                         continue
 
                     absent = pattern.get("absent")
@@ -534,21 +573,24 @@ def run_static_scan(repo_dir: str) -> List[Dict[str, Any]]:
     """
     semgrep_findings = run_semgrep_scan(repo_dir)
     fallback_findings = run_fallback_pattern_scanner(repo_dir)
-    merged = _dedupe(semgrep_findings + fallback_findings)
+    config_findings = run_config_scan(repo_dir)
+    merged = _dedupe(semgrep_findings + fallback_findings + config_findings)
 
     _record_status(
         semgrep_available=semgrep_available(),
         semgrep_ok=bool(semgrep_findings),
         semgrep_findings=len(semgrep_findings),
         fallback_findings=len(fallback_findings),
+        config_findings=len(config_findings),
         total=len(merged),
         files_scanned_by_semgrep=len(_select_files_for_semgrep(_collect_scannable_files(repo_dir))),
         files_total=_collect_scannable_files_count(repo_dir),
     )
     logger.info(
-        "Static scan: semgrep=%s findings, built-in patterns=%s findings, total=%s",
+        "Static scan: semgrep=%s findings, built-in patterns=%s findings, config=%s findings, total=%s",
         len(semgrep_findings),
         len(fallback_findings),
+        len(config_findings),
         len(merged),
     )
     return merged
