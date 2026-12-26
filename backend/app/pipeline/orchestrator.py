@@ -10,6 +10,7 @@ from typing import Optional, Dict, Any
 from backend.app.core.database import SessionLocal
 from backend.app.models.entities import Scan, Repository, User, Issue
 from backend.app.rag.tree_indexer import index_repository_structure
+from backend.app.rag.call_site import build_call_site_context, contract_warning
 from backend.app.scanner.semgrep import get_last_scan_status
 from backend.app.agents.finder import run_finder_agent
 from backend.app.agents.engineer import generate_patch_with_engineer, generate_reproduction_script
@@ -19,6 +20,41 @@ from backend.app.github.auth import get_installation_access_token
 from backend.app.api.scans import broadcast_scan_update
 
 logger = logging.getLogger("aegis.pipeline.orchestrator")
+
+def _call_site_context(repo_full_name: str, installation_id, file_path: str, original_code: str) -> str:
+    """
+    Shallow-clone the repository again to find how the patched function is used.
+    Best effort: a failure here must not stop the fix.
+    """
+    context_dir = tempfile.mkdtemp(prefix="aegis_ctx_")
+    try:
+        clone_repo_ephemeral(repo_full_name, installation_id, context_dir)
+        return build_call_site_context(context_dir, file_path, original_code)
+    except Exception as e:
+        logger.warning("Could not collect call-site context for %s: %s", file_path, e)
+        return ""
+    finally:
+        shutil.rmtree(context_dir, ignore_errors=True)
+
+
+def _primary_finding_description(scan: Scan) -> str:
+    """The finding's own words, not the pipeline's status line."""
+    try:
+        findings = json.loads(scan.findings_json or "[]")
+    except (json.JSONDecodeError, TypeError):
+        findings = []
+
+    if not findings:
+        return scan.vulnerability_type or "Security Vulnerability"
+
+    primary = findings[0]
+    return (
+        f"{primary.get('vuln_type', 'Security Vulnerability')} "
+        f"({primary.get('severity', 'HIGH')}) at {primary.get('file', '?')}:{primary.get('line_start', 0)}\n"
+        f"{primary.get('description', '')}\n"
+        f"Vulnerable line:\n{primary.get('relevant_code', '')}"
+    )
+
 
 def _scanner_note() -> str:
     """Say which static engine actually ran, so a silent fallback is visible."""
@@ -61,6 +97,11 @@ def _broadcast(scan: Scan):
 # Large repositories take longer than a fixed 45 seconds to clone. This is
 # overridable per deployment instead of hard-coded.
 CLONE_TIMEOUT_SECONDS = int(os.getenv("AEGIS_CLONE_TIMEOUT_SECONDS", "300"))
+
+# A million-line repository can produce six figures of findings. Storing and
+# issuing every one would fill the database and the dashboard, so the worst are
+# kept and the total is reported.
+MAX_STORED_FINDINGS = int(os.getenv("AEGIS_MAX_STORED_FINDINGS", "100"))
 
 # One file cannot be fed to a model in full past this size.
 MAX_FILE_CHARS_FOR_PATCH = int(os.getenv("AEGIS_MAX_FILE_CHARS", "200000"))
@@ -150,6 +191,14 @@ async def execute_scan_background(scan_id: int):
             _broadcast(scan)
             return
 
+        total_findings = len(findings)
+        if total_findings > MAX_STORED_FINDINGS:
+            findings = findings[:MAX_STORED_FINDINGS]
+            logger.warning(
+                "Scan #%s: %s findings, keeping the worst %s (AEGIS_MAX_STORED_FINDINGS).",
+                scan_id, total_findings, MAX_STORED_FINDINGS,
+            )
+
         # 5. Populate primary finding
         primary_finding = findings[0]
         scan.vulnerability_type = primary_finding.vuln_type
@@ -200,8 +249,12 @@ async def execute_scan_background(scan_id: int):
         # 6. Pause at awaiting_approval so developer can verify locally or click fix
         scan.status = "awaiting_approval"
         scan.current_agent = "approval_gate"
+        kept_note = (
+            f" (worst {len(findings)} kept of {total_findings})"
+            if total_findings > len(findings) else ""
+        )
         scan.agent_message = (
-            f"Identified {len(findings)} findings{_scanner_note()}. "
+            f"Identified {total_findings} findings{kept_note}{_scanner_note()}. "
             "Awaiting developer review or local verification."
         )
         db.commit()
@@ -238,13 +291,29 @@ async def execute_engineer_fix_background(scan_id: int, user_context: Optional[s
         db.commit()
         _broadcast(scan)
 
-        # 1. Synthesize patch
+        # 1. Synthesize patch.
+        # The description used to be scan.agent_message, which at this point is the
+        # pipeline's own status line ("Engineer Agent synthesizing ..."), so the
+        # patch agent never saw the finding it was fixing.
+        finding_description = _primary_finding_description(scan)
+        call_sites = _call_site_context(
+            repo.full_name,
+            repo.installation_id,
+            scan.vulnerable_file or "main.py",
+            scan.original_code or "",
+        )
+        contract_note = contract_warning(
+            scan.original_code or "", finding_description, call_sites
+        )
+
         patch_result = generate_patch_with_engineer(
             file_path=scan.vulnerable_file or "main.py",
             original_code=scan.original_code or "",
-            vulnerability_description=scan.agent_message or "",
+            vulnerability_description=finding_description,
             vuln_type=scan.vulnerability_type or "Security Vulnerability",
             user_context=user_context,
+            call_site_context=call_sites,
+            contract_note=contract_note,
         )
 
         scan.patch_diff = patch_result["patch_diff"]
@@ -270,8 +339,12 @@ async def execute_engineer_fix_background(scan_id: int, user_context: Optional[s
         if not review.get("is_safe", False):
             scan.status = "failed"
             scan.current_agent = None
-            scan.error_message = f"Reviewer Agent rejected the patch: {review.get('feedback', 'no feedback')}"
-            scan.agent_message = "Patch rejected by the Reviewer Agent. No pull request was opened."
+            if review.get("verdict") == "unavailable":
+                scan.error_message = f"Reviewer Agent could not review the patch: {review.get('feedback', '')}"
+                scan.agent_message = "The Reviewer Agent produced no verdict, so nothing was opened. Retry the fix."
+            else:
+                scan.error_message = f"Reviewer Agent rejected the patch: {review.get('feedback', 'no feedback')}"
+                scan.agent_message = "Patch rejected by the Reviewer Agent. No pull request was opened."
             scan.completed_at = datetime.utcnow()
             db.commit()
             _broadcast(scan)

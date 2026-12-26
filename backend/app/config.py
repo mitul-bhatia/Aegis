@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     # Scanner
     # Five rule packs over a large repository need more than a minute. This is the
     # wall clock for the whole semgrep process, not per rule (that is --timeout 20).
-    SEMGREP_TIMEOUT: int = Field(default=300, env="SEMGREP_TIMEOUT")
+    SEMGREP_TIMEOUT: int = Field(default=180, env="SEMGREP_TIMEOUT")
     
     # Cloud Deployment Check
     RENDER: Optional[str] = Field(default=None, env="RENDER")
