@@ -40,6 +40,8 @@ Rules:
 5. For Hardcoded Secrets: read the value from the environment instead of the source.
 6. Keep the file's existing imports and formatting style; add an import only when the fix needs one.
 7. Provide a companion regression test demonstrating the fix, in the project's own test style.
+8. Never change an external contract to make a finding go away. Hash algorithms, signature schemes, wire formats and encodings are verified by someone outside this repository: changing them breaks the feature instead of securing it. If the only fix would change one, return the file unchanged and say that a human has to decide.
+9. The call sites below show how this code is used. Keep them working.
 
 Output MUST be a JSON object conforming to:
 {
@@ -57,6 +59,8 @@ def generate_patch_with_engineer(
     vulnerability_description: str,
     vuln_type: str,
     user_context: Optional[str] = None,
+    call_site_context: str = "",
+    contract_note: str = "",
 ) -> Dict[str, Any]:
     """
     Synthesize a surgical patch and regression test using LLM.
@@ -70,6 +74,14 @@ def generate_patch_with_engineer(
 
 ## Developer Context / Instructions (if any):
 {user_context or "Standard security remediation."}
+
+## External contract warning:
+{contract_note or "None detected."}
+
+## Call sites elsewhere in the repository:
+```
+{call_site_context or "No other call sites found."}
+```
 
 ## Original File Content:
 ```{language}

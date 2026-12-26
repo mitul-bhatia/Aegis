@@ -29,7 +29,7 @@ def get_llm_response(system_prompt: str, user_prompt: str, model: str = None, te
         
         try:
             client = Groq(api_key=current_key)
-            response = client.chat.completions.create(
+            create_kwargs = dict(
                 model=target_model,
                 messages=[
                     {"role": "system", "content": system_prompt},
@@ -38,11 +38,29 @@ def get_llm_response(system_prompt: str, user_prompt: str, model: str = None, te
                 temperature=temperature,
                 max_tokens=max_tokens,
             )
-            return response.choices[0].message.content
+            # gpt-oss models spend tokens on hidden reasoning before writing an
+            # answer. With a small max_tokens the answer arrives empty, which is
+            # what broke the reviewer. Ask for the lowest reasoning effort.
+            if "gpt-oss" in target_model.lower():
+                create_kwargs["reasoning_effort"] = "low"
+
+            try:
+                response = client.chat.completions.create(**create_kwargs)
+            except TypeError:
+                create_kwargs.pop("reasoning_effort", None)
+                response = client.chat.completions.create(**create_kwargs)
+
+            content = response.choices[0].message.content
+            if not content or not content.strip():
+                raise RuntimeError(
+                    f"empty completion from {target_model} (max_tokens={max_tokens}); "
+                    "the reasoning budget probably consumed it"
+                )
+            return content
         except Exception as e:
             err_msg = str(e).lower()
-            if "429" in err_msg or "rate limit" in err_msg:
-                logger.warning(f"Groq rate limit hit with a key, trying next... ({e})")
+            if "429" in err_msg or "rate limit" in err_msg or "empty completion" in err_msg:
+                logger.warning(f"Groq call unusable with this key, trying next... ({e})")
                 continue
             else:
                 logger.error(f"Groq API error: {e}")

@@ -109,3 +109,11 @@ export const after = 1;
 '''
     (tmp_path / "notes.ts").write_text(sample)
     assert run_fallback_pattern_scanner(str(tmp_path)) == []
+
+
+def test_test_support_files_are_skipped(tmp_path):
+    (tmp_path / "test").mkdir()
+    (tmp_path / "test" / "setup.ts").write_text(
+        "process.env.JWT_ACCESS_SECRET = 'dummy_secret_1234567890';\n"
+    )
+    assert run_fallback_pattern_scanner(str(tmp_path)) == []

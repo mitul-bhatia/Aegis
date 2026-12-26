@@ -50,6 +50,9 @@ SKIP_FILE_PATTERNS = (
     re.compile(r"_test\.py$"),
     re.compile(r"(^|/)conftest\.py$"),
     re.compile(r"\.(test|spec)\.(ts|tsx|js|jsx)$"),
+    # Test support files (fixtures, setup, factories) carry dummy credentials by
+    # design. Reporting them buries the real findings.
+    re.compile(r"(^|/)(test|tests|__tests__|spec|fixtures)/"),
 )
 
 SCANNABLE_EXTENSIONS = {".py", ".js", ".jsx", ".ts", ".tsx"}
@@ -78,6 +81,49 @@ def semgrep_available() -> bool:
     return shutil.which("semgrep") is not None
 
 
+# Semgrep over a million-line repository does not finish inside any sane budget.
+# Scanning an explicit, capped file list keeps the run bounded, and the cap is
+# reported rather than hidden.
+# Measured throughput on one core: about 4 source files per second, roughly
+# 34 KB/s. These caps hold a scan to about two minutes of semgrep work; the
+# fallback scanner then covers the rest of the tree.
+SEMGREP_MAX_FILES = int(os.getenv("AEGIS_SEMGREP_MAX_FILES", "400"))
+SEMGREP_MAX_BYTES = int(os.getenv("AEGIS_SEMGREP_MAX_BYTES", "2500000"))
+
+
+def _select_files_for_semgrep(files: List[str]) -> List[str]:
+    selected: List[str] = []
+    total_bytes = 0
+    for path in files:
+        if len(selected) >= SEMGREP_MAX_FILES:
+            break
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            continue
+        if total_bytes + size > SEMGREP_MAX_BYTES and selected:
+            break
+        selected.append(path)
+        total_bytes += size
+    return selected
+
+
+def _collect_scannable_files(repo_dir: str) -> List[str]:
+    collected: List[str] = []
+    for root, dirs, files in os.walk(repo_dir):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        for name in files:
+            if os.path.splitext(name)[1].lower() not in SCANNABLE_EXTENSIONS:
+                continue
+            full_path = os.path.join(root, name)
+            rel_path = os.path.relpath(full_path, repo_dir)
+            if _should_skip(rel_path):
+                continue
+            collected.append(full_path)
+    collected.sort()
+    return collected
+
+
 def _should_skip(rel_path: str) -> bool:
     parts = rel_path.split(os.sep)
     if any(part in SKIP_DIRS for part in parts[:-1]):
@@ -93,6 +139,19 @@ def run_semgrep_scan(repo_dir: str) -> List[Dict[str, Any]]:
     if not semgrep_available():
         logger.warning("Semgrep CLI is not installed; using the built-in pattern scanner only.")
         return []
+
+    scannable_files = _collect_scannable_files(repo_dir)
+    if not scannable_files:
+        return []
+
+    files_for_semgrep = _select_files_for_semgrep(scannable_files)
+    if len(files_for_semgrep) < len(scannable_files):
+        logger.warning(
+            "Semgrep will scan %s of %s source files (file/byte budget); the pattern "
+            "scanner covers the whole tree.",
+            len(files_for_semgrep),
+            len(scannable_files),
+        )
 
     cmd: List[str] = ["semgrep", "scan"]
     for config in SEMGREP_CONFIGS:
@@ -111,9 +170,9 @@ def run_semgrep_scan(repo_dir: str) -> List[Dict[str, Any]]:
             "20",
             "--jobs",
             "2",
-            repo_dir,
         ]
     )
+    cmd.extend(files_for_semgrep)
 
     try:
         res = subprocess.run(
@@ -271,6 +330,19 @@ FALLBACK_PATTERNS: List[Dict[str, Any]] = [
             re.IGNORECASE,
         ),
         "description": "User-controllable input passed directly to an OS shell command or dynamic code evaluator.",
+    },
+    {
+        # The rule above only catches a command built inline. `os.system(cmd)` with
+        # cmd assembled elsewhere is the far more common shape, and a million-line
+        # test repository full of it produced zero findings.
+        "id": "python.rce.shell-command-from-variable",
+        "type": "Command Injection (RCE)",
+        "severity": "HIGH",
+        "extensions": {".py"},
+        "regex": re.compile(
+            r"(os\.system|os\.popen)\s*\(\s*[A-Za-z_]\w*\s*\)|subprocess\.\w+\s*\([^)]*shell\s*=\s*True",
+        ),
+        "description": "A shell command is executed from a variable or with shell=True, so request data reaching it runs as a shell command.",
     },
     {
         "id": "generic.secret.hardcoded-assignment",
@@ -451,6 +523,10 @@ def _dedupe(findings: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return unique
 
 
+def _collect_scannable_files_count(repo_dir: str) -> int:
+    return len(_collect_scannable_files(repo_dir))
+
+
 def run_static_scan(repo_dir: str) -> List[Dict[str, Any]]:
     """
     Full static pass: semgrep rule packs first, built-in patterns on top.
@@ -466,6 +542,8 @@ def run_static_scan(repo_dir: str) -> List[Dict[str, Any]]:
         semgrep_findings=len(semgrep_findings),
         fallback_findings=len(fallback_findings),
         total=len(merged),
+        files_scanned_by_semgrep=len(_select_files_for_semgrep(_collect_scannable_files(repo_dir))),
+        files_total=_collect_scannable_files_count(repo_dir),
     )
     logger.info(
         "Static scan: semgrep=%s findings, built-in patterns=%s findings, total=%s",
