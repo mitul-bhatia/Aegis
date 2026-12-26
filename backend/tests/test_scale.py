@@ -57,3 +57,21 @@ def test_clone_producing_no_files_fails_the_scan(tmp_path, monkeypatch):
         orchestrator.clone_repo_ephemeral("owner/missing", None, str(target))
 
     assert "produced no files" in str(error.value)
+
+
+def test_reviewer_fails_closed_when_its_model_call_fails(monkeypatch):
+    from backend.app.agents import reviewer
+
+    def broken(*_args, **_kwargs):
+        raise RuntimeError("LLM request failed: No valid Groq keys available")
+
+    monkeypatch.setattr(reviewer, "get_llm_response", broken)
+
+    verdict = reviewer.review_patch_safety(
+        file_path="app.py",
+        original_code="def f():\n    return 1\n",
+        patched_code="def f():\n    return 2\n",
+        vuln_type="SQL Injection",
+    )
+
+    assert verdict["is_safe"] is False
