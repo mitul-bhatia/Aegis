@@ -10,6 +10,7 @@ from typing import Optional, Dict, Any
 from backend.app.core.database import SessionLocal
 from backend.app.models.entities import Scan, Repository, User, Issue
 from backend.app.rag.tree_indexer import index_repository_structure
+from backend.app.scanner.semgrep import get_last_scan_status
 from backend.app.agents.finder import run_finder_agent
 from backend.app.agents.engineer import generate_patch_with_engineer, generate_reproduction_script
 from backend.app.agents.reviewer import review_patch_safety
@@ -18,6 +19,18 @@ from backend.app.github.auth import get_installation_access_token
 from backend.app.api.scans import broadcast_scan_update
 
 logger = logging.getLogger("aegis.pipeline.orchestrator")
+
+def _scanner_note() -> str:
+    """Say which static engine actually ran, so a silent fallback is visible."""
+    status = get_last_scan_status()
+    if not status:
+        return ""
+    if not status.get("semgrep_available"):
+        return " (semgrep CLI unavailable - built-in pattern scanner only)"
+    if not status.get("semgrep_ok"):
+        return " (semgrep returned no usable results - built-in pattern scanner only)"
+    return ""
+
 
 
 def _broadcast(scan: Scan):
@@ -161,7 +174,10 @@ async def execute_scan_background(scan_id: int):
         # 6. Pause at awaiting_approval so developer can verify locally or click fix
         scan.status = "awaiting_approval"
         scan.current_agent = "approval_gate"
-        scan.agent_message = f"Identified {len(findings)} findings. Awaiting developer review or local verification."
+        scan.agent_message = (
+            f"Identified {len(findings)} findings{_scanner_note()}. "
+            "Awaiting developer review or local verification."
+        )
         db.commit()
         _broadcast(scan)
 
@@ -223,21 +239,45 @@ async def execute_engineer_fix_background(scan_id: int, user_context: Optional[s
             vuln_type=scan.vulnerability_type or "Security Vulnerability",
         )
 
+        # The reviewer's verdict gates the PR. Previously the result was computed
+        # and then ignored, so a patch the reviewer rejected still went to GitHub.
+        if not review.get("is_safe", False):
+            scan.status = "failed"
+            scan.current_agent = None
+            scan.error_message = f"Reviewer Agent rejected the patch: {review.get('feedback', 'no feedback')}"
+            scan.agent_message = "Patch rejected by the Reviewer Agent. No pull request was opened."
+            scan.completed_at = datetime.utcnow()
+            db.commit()
+            _broadcast(scan)
+            return
+
         # 3. Create PR
         scan.agent_message = "Opening verified Pull Request on GitHub..."
         db.commit()
         _broadcast(scan)
 
-        pr_url = create_security_pull_request(
-            installation_id=repo.installation_id,
-            repo_full_name=repo.full_name,
-            vulnerability_type=scan.vulnerability_type or "Security Vulnerability",
-            severity=scan.severity or "HIGH",
-            file_path=scan.vulnerable_file or "main.py",
-            patched_file_content=patched_content,
-            patch_diff=scan.patch_diff,
-            explanation=explanation,
-        )
+        try:
+            pr_url = create_security_pull_request(
+                installation_id=repo.installation_id,
+                repo_full_name=repo.full_name,
+                vulnerability_type=scan.vulnerability_type or "Security Vulnerability",
+                severity=scan.severity or "HIGH",
+                file_path=scan.vulnerable_file or "main.py",
+                patched_file_content=patched_content,
+                patch_diff=scan.patch_diff,
+                explanation=explanation,
+                review_feedback=review.get("feedback", ""),
+            )
+        except Exception as pr_error:
+            # A PR that was never opened is a failed scan, not a fixed one.
+            scan.status = "failed"
+            scan.current_agent = None
+            scan.error_message = f"GitHub pull request was not created: {pr_error}"
+            scan.agent_message = "Patch verified, but the pull request could not be opened on GitHub."
+            scan.completed_at = datetime.utcnow()
+            db.commit()
+            _broadcast(scan)
+            return
 
         scan.status = "fixed"
         scan.pr_url = pr_url

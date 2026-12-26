@@ -15,6 +15,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY backend/requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Semgrep is the scanner the pipeline advertises. Without it every scan silently
+# falls back to the built-in regex patterns, which only know Python shapes.
+RUN pip install --no-cache-dir "semgrep==1.190.0"
+
 # Copy backend source code to /app/backend
 COPY backend/ /app/backend/
 

@@ -11,6 +11,24 @@ from backend.app.config import settings
 logger = logging.getLogger("aegis.agents.engineer")
 
 
+LANGUAGE_BY_EXTENSION = {
+    ".py": "Python",
+    ".ts": "TypeScript",
+    ".tsx": "TypeScript (React)",
+    ".js": "JavaScript",
+    ".jsx": "JavaScript (React)",
+    ".go": "Go",
+    ".rb": "Ruby",
+    ".java": "Java",
+}
+
+
+def language_for(file_path: str) -> str:
+    """Name the file's language so the engineer prompt is not Python-only."""
+    _, extension = os.path.splitext(file_path or "")
+    return LANGUAGE_BY_EXTENSION.get(extension.lower(), "source")
+
+
 ENGINEER_SYSTEM_PROMPT = """You are the Aegis Principal Security Engineer Agent.
 Your job is to generate a minimal, surgical code patch that fixes a verified security vulnerability WITHOUT breaking existing application logic.
 
@@ -19,8 +37,9 @@ Rules:
 2. Ensure the patch is syntactically valid and preserves all existing business logic.
 3. For SQL Injection: use parameterized queries (e.g. db.execute("SELECT * FROM users WHERE id = %s", (user_id,))).
 4. For Command Injection: replace os.system / eval with safe subprocess args list or whitelisted methods.
-5. For Hardcoded Secrets: use os.getenv("ENV_VAR_NAME").
-6. Provide a companion pytest regression test demonstrating the fix.
+5. For Hardcoded Secrets: read the value from the environment instead of the source.
+6. Keep the file's existing imports and formatting style; add an import only when the fix needs one.
+7. Provide a companion regression test demonstrating the fix, in the project's own test style.
 
 Output MUST be a JSON object conforming to:
 {
@@ -42,8 +61,9 @@ def generate_patch_with_engineer(
     """
     Synthesize a surgical patch and regression test using LLM.
     """
+    language = language_for(file_path)
     user_prompt = f"""
-## Target File: `{file_path}`
+## Target File: `{file_path}` ({language})
 ## Vulnerability Type: `{vuln_type}`
 ## Finding Description:
 {vulnerability_description}
@@ -52,7 +72,7 @@ def generate_patch_with_engineer(
 {user_context or "Standard security remediation."}
 
 ## Original File Content:
-```python
+```{language}
 {original_code}
 ```
 
