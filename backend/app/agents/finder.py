@@ -7,7 +7,7 @@ from backend.app.core.utils import extract_json_from_response
 
 from backend.app.config import settings
 from backend.app.rag.context_builder import build_agent_context, get_file_surrounding_context
-from backend.app.scanner.semgrep import run_semgrep_scan
+from backend.app.scanner.semgrep import run_static_scan
 from backend.app.schemas.dtos import FindingInfo
 
 logger = logging.getLogger("aegis.agents.finder")
@@ -42,8 +42,8 @@ def run_finder_agent(repo_dir: str, diff_text: Optional[str] = None) -> List[Fin
     """
     Run Semgrep SAST scan + Groq LLM Finder Agent to identify and rank vulnerabilities.
     """
-    # 1. Run static analysis
-    raw_sast_findings = run_semgrep_scan(repo_dir)
+    # 1. Run static analysis (semgrep rule packs + built-in patterns)
+    raw_sast_findings = run_static_scan(repo_dir)
     logger.info(f"Initial SAST findings: {len(raw_sast_findings)}")
 
     if not raw_sast_findings and not diff_text:
